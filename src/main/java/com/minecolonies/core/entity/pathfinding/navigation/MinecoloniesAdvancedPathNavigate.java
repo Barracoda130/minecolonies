@@ -57,6 +57,16 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
     public static final  int    MAX_SPEED_ALLOWED        = 2;
     public static final  double MIN_SPEED_ALLOWED        = 0.1;
 
+    /**
+     * Consecutive ticks a minecart has to be off the rails before we recover it
+     */
+    private static final int DERAIL_RECOVERY_DELAY = 3;
+
+    /**
+     * Amount of path nodes to check for a recovery position, starting at the current node
+     */
+    private static final int DERAIL_RECOVERY_NODES = 4;
+
     @Nullable
     private PathResult<? extends AbstractPathJob> pathResult;
 
@@ -64,6 +74,16 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
      * Spawn pos of minecart.
      */
     private BlockPos spawnedPos = BlockPos.ZERO;
+
+    /**
+     * Consecutive ticks our minecart has been off the rails
+     */
+    private int derailedTicks = 0;
+
+    /**
+     * Index of the last node of the current path used to recover a derailed minecart, each node is used at most once
+     */
+    private int lastDerailRecoveryIndex = -1;
 
     /**
      * Desired position to reach
@@ -737,6 +757,8 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
         if (path != null)
         {
             startTime = mob.level().getGameTime();
+            derailedTicks = 0;
+            lastDerailRecoveryIndex = -1;
             isTracking = PathfindingUtils.trackingMap.containsValue(ourEntity.getUUID());
             updateNodeReferences();
         }
@@ -911,6 +933,8 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
     {
         if (!this.isDone())
         {
+            recoverDerailedMinecart();
+
             @NotNull final PathPointExtended pEx = current;
             PathPointExtended pExNext = next;
 
@@ -928,6 +952,67 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
             }
         }
         return false;
+    }
+
+    /**
+     * Puts a minecart which left the rails back onto the rails of our path, or dismounts if there is no suitable node close ahead.
+     */
+    private void recoverDerailedMinecart()
+    {
+        if (!current.isOnRails() || !(ourEntity.getVehicle() instanceof final MinecoloniesMinecart minecart)
+            || BaseRailBlock.isRail(level, minecart.getCurrentRailPosition()))
+        {
+            derailedTicks = 0;
+            return;
+        }
+
+        if (++derailedTicks < DERAIL_RECOVERY_DELAY)
+        {
+            return;
+        }
+        derailedTicks = 0;
+
+        final int currentIndex = path.getNextNodeIndex();
+        final int endIndex = Math.min(path.getNodeCount(), currentIndex + DERAIL_RECOVERY_NODES);
+        for (int i = Math.max(currentIndex, lastDerailRecoveryIndex + 1); i < endIndex; i++)
+        {
+            final PathPointExtended point = (PathPointExtended) path.getNode(i);
+            tempPos.set(point.x, point.y, point.z);
+            if (!WorldUtil.isEntityBlockLoaded(level, tempPos))
+            {
+                break;
+            }
+
+            final BlockState state = level.getBlockState(tempPos);
+            if (point.isOnRails() && !BaseRailBlock.isRail(state))
+            {
+                continue;
+            }
+
+            lastDerailRecoveryIndex = i;
+            path.setNextNodeIndex(i);
+            updateNodeReferences();
+
+            if (!point.isOnRails())
+            {
+                ourEntity.stopRiding();
+                minecart.remove(Entity.RemovalReason.DISCARDED);
+                ourEntity.teleportTo(point.x + 0.5D, point.y, point.z + 0.5D);
+                return;
+            }
+
+            final double yOffset = ((BaseRailBlock) state.getBlock()).getRailDirection(state, level, tempPos, minecart).isAscending() ? 0.5D : 0.0D;
+            final double speed = minecart.getDeltaMovement().horizontalDistance();
+
+            // Also moves the passenger along
+            minecart.teleportTo(point.x + 0.5D, point.y + 0.625D + yOffset, point.z + 0.5D);
+            // Keep the remaining speed, but towards the next node instead of off the rails again
+            minecart.setDeltaMovement(next == null ? Vec3.ZERO : new Vec3(next.x - point.x, 0, next.z - point.z).normalize().scale(speed));
+            return;
+        }
+
+        ourEntity.stopRiding();
+        minecart.remove(Entity.RemovalReason.DISCARDED);
     }
 
     /**
