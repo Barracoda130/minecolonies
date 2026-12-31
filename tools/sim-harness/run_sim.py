@@ -96,6 +96,8 @@ def main():
 
     launch = json.loads((options.checkout / "build/sim/server-run.json").read_text(encoding="utf-8"))
     out = options.out.resolve()
+    if (out.parent / "PAUSE").exists():
+        sys.exit("Paused: delete %s to continue" % (out.parent / "PAUSE"))
     if out.exists():
         sys.exit("%s already exists, choose a new folder" % out)
     game = out / "game"

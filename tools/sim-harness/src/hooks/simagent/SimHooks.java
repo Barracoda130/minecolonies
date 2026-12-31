@@ -20,6 +20,8 @@ public final class SimHooks
     private static final long BASE_MILLIS = Long.getLong("sim.baseMillis", 1_700_000_000_000L);
     private static final ConcurrentHashMap<String, AtomicLong> COUNTERS = new ConcurrentHashMap<>();
 
+    private static final ConcurrentHashMap<String, AtomicLong> ORDINALS = new ConcurrentHashMap<>();
+
     /** Simulated ticks since the measured part of the run started. */
     public static volatile long ticks = 0;
 
@@ -108,6 +110,12 @@ public final class SimHooks
         {
             return CompletableFuture.failedFuture(t);
         }
+    }
+
+    /** Fixed hash for objects that are always created in the same order, instead of one that depends on thread timing. */
+    public static int ordinalHash(final String type)
+    {
+        return (int) mix(ORDINALS.computeIfAbsent(type, k -> new AtomicLong()).incrementAndGet());
     }
 
     /** Reads the internal state of a random without using it up. */

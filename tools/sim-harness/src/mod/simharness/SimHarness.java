@@ -71,6 +71,8 @@ public class SimHarness
     private final int sampleEvery = Integer.getInteger("sim.sampleEvery", 20);
     private final boolean syncPaths = !Boolean.getBoolean("sim.threadedPaths");
 
+    private final boolean stress = Boolean.getBoolean("sim.stress");
+
     private int warmup = 0;
     private boolean measuring = false;
     private boolean finished = false;
@@ -80,6 +82,9 @@ public class SimHarness
     private EmbeddedChannel channel;
     private PrintWriter samples;
     private PrintWriter hashes;
+    private Movement movement;
+    private static long pathSearches;
+    private static long pathNanos;
     private final List<ChunkPos> chunks = new ArrayList<>();
     private final Map<String, Integer> startStatistics = new TreeMap<>();
 
@@ -90,6 +95,7 @@ public class SimHarness
         if (out != null)
         {
             NeoForge.EVENT_BUS.addListener(this::onStarted);
+            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::hideTickTimes);
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::beforeTick);
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::afterTick);
         }
@@ -123,13 +129,26 @@ public class SimHarness
         }
     }
 
+    /**
+     * MineColonies slows down its AI and the colony after a slow tick, which would tie the result to the load on this computer.
+     * This has to happen before its own listeners, because the colony ticks in one of them.
+     */
+    private void hideTickTimes(final ServerTickEvent.Pre event)
+    {
+        java.util.Arrays.fill(event.getServer().getTickTimesNanos(), 0L);
+        TickRateStateMachine.slownessFactor = 1.0D;
+    }
+
     private void beforeTick(final ServerTickEvent.Pre event)
     {
-        // Normally depends on how long the last tick took, which would tie the result to the load on this computer.
-        TickRateStateMachine.slownessFactor = 1.0D;
         if (measuring)
         {
             SimHooks.ticks++;
+            // Imitates a busy computer. Deliberately not seeded: the result must not depend on it.
+            if (stress && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) == 0)
+            {
+                java.util.concurrent.locks.LockSupport.parkNanos(70_000_000L);
+            }
         }
     }
 
@@ -226,6 +245,8 @@ public class SimHarness
         hashes = new PrintWriter(Files.newBufferedWriter(out.resolve("hashes.csv")));
         hashes.println("tick,loaded,positions,levelRandom,mathRandom,entities");
 
+        movement = new Movement(out);
+
         server.tickRateManager().setFrozen(false);
         server.tickRateManager().requestGameToSprint((int) runTicks + 100);
         measuring = true;
@@ -268,6 +289,8 @@ public class SimHarness
         final IColony colony = colony();
         final List<ICitizenData> citizens = new ArrayList<>(colony.getCitizenManager().getCitizens());
         citizens.sort(Comparator.comparingInt(ICitizenData::getId));
+
+        movement.tick(citizens);
 
         if (tick % hashEvery == 0)
         {
@@ -348,12 +371,15 @@ public class SimHarness
             {
                 samples.close();
                 hashes.close();
+                movement.close();
             }
             final StringBuilder json = new StringBuilder("{\n");
             json.append("  \"result\": \"").append(result.replace("\\", "/").replace("\"", "'")).append("\",\n");
             json.append("  \"ticks\": ").append(SimHooks.ticks).append(",\n");
             json.append("  \"seconds\": ").append(String.format(java.util.Locale.ROOT, "%.1f", seconds)).append(",\n");
             json.append("  \"averageTps\": ").append(String.format(java.util.Locale.ROOT, "%.1f", SimHooks.ticks / seconds)).append(",\n");
+            json.append("  \"pathSearches\": ").append(pathSearches).append(",\n");
+            json.append("  \"pathSeconds\": ").append(String.format(java.util.Locale.ROOT, "%.2f", pathNanos / 1e9)).append(",\n");
             json.append("  \"warmupTicks\": ").append(warmup).append(",\n  \"statistics\": {");
             final IColony colony = colony();
             if (colony != null)
@@ -446,7 +472,10 @@ public class SimHarness
         @Override
         public void execute(final Runnable command)
         {
+            final long start = System.nanoTime();
             command.run();
+            pathNanos += System.nanoTime() - start;
+            pathSearches++;
         }
     }
 }
