@@ -353,6 +353,7 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
             this.navigation = pathNavigate;
             this.pathNavigate.setCanFloat(true);
             this.pathNavigate.setSwimSpeedFactor(CITIZEN_SWIM_BONUS);
+            this.pathNavigate.getPathingOptions().withDropLimit(MinecoloniesAPIProxy.getInstance().getConfig().getServer().citizenMaxDropHeight.get(), CITIZEN_DROP_DAMAGE_COST);
             this.pathNavigate.getPathingOptions().setEnterDoors(true);
             this.pathNavigate.getPathingOptions().setCanOpenDoors(true);
             this.pathNavigate.setStuckHandler(PathingStuckHandler.createStuckHandler()

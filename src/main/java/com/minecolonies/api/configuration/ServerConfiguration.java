@@ -109,6 +109,7 @@ public class ServerConfiguration extends AbstractConfiguration
     public final IntValue citizenStuckSecondsPerBlock;
     public final IntValue minimumRailsToPath;
     public final DoubleValue pathNodeLimitMultiplier;
+    public final IntValue citizenMaxDropHeight;
 
     /*  --------------------------------------------------------------------------------- *
      *  ------------------- ######## Request System Settings ######## ------------------- *
@@ -202,6 +203,7 @@ public class ServerConfiguration extends AbstractConfiguration
         citizenStuckSecondsPerBlock = defineInteger("citizenstucksecondsperblock", 2, 1, 60);
         pathNodeLimitMultiplier = defineDouble("pathNodeLimitMultiplier", 1, 1, 4);
         minimumRailsToPath = defineInteger("minimumrailstopath", 8, 5, 100);
+        citizenMaxDropHeight = defineInteger("citizenmaxdropheight", 9, 1, 9);
 
         swapToCategory("requestSystem");
 

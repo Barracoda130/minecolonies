@@ -42,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
+import static com.minecolonies.api.util.constant.CitizenConstants.CITIZEN_DROP_DAMAGE_COST;
 import static com.minecolonies.api.research.util.ResearchConstants.*;
 import static com.minecolonies.api.util.constant.GuardConstants.*;
 import static com.minecolonies.api.util.constant.StatisticsConstants.MOBS_KILLED;
@@ -111,6 +112,7 @@ public class RangeCombatAI extends AttackMoveAI<EntityCitizen>
         combatPathingOptions.withOnPathCost(0.8);
         combatPathingOptions.withJumpCost(0.01);
         combatPathingOptions.withDropCost(1.5);
+        combatPathingOptions.withDropLimit(MineColonies.getConfig().getServer().citizenMaxDropHeight.get(), CITIZEN_DROP_DAMAGE_COST);
     }
 
     @Override
