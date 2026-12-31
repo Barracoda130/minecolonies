@@ -28,6 +28,16 @@ public class PathingOptions
     public double dropCost = 1D;
 
     /**
+     * Additional cost for each point of fall damage taken by dropping
+     */
+    public double dropDamageCost = 0D;
+
+    /**
+     * Maximum amount of blocks to drop down
+     */
+    public int maxDropHeight = 9;
+
+    /**
      * Cost improvement of paths - base 1.
      */
     public double onPathCost = 1 / 6d;
@@ -339,6 +349,20 @@ public class PathingOptions
         return this;
     }
 
+    /**
+     * Limits dropping down
+     *
+     * @param maxDropHeight  maximum amount of blocks to drop down
+     * @param dropDamageCost additional cost for each point of fall damage taken
+     * @return this
+     */
+    public PathingOptions withDropLimit(final int maxDropHeight, final double dropDamageCost)
+    {
+        this.maxDropHeight = maxDropHeight;
+        this.dropDamageCost = dropDamageCost;
+        return this;
+    }
+
     public PathingOptions withOnPathCost(final double onPathCost)
     {
         this.onPathCost = onPathCost;
@@ -445,6 +469,8 @@ public class PathingOptions
     {
         jumpCost = pathingOptions.jumpCost;
         dropCost = pathingOptions.dropCost;
+        dropDamageCost = pathingOptions.dropDamageCost;
+        maxDropHeight = pathingOptions.maxDropHeight;
         onPathCost = pathingOptions.onPathCost;
         onRailCost = pathingOptions.onRailCost;
         railsExitCost = pathingOptions.railsExitCost;

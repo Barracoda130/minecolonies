@@ -283,4 +283,9 @@ public final class CitizenConstants
      * Disabled timer.
      */
     public static final int DISABLED = -1;
+
+    /**
+     * Additional pathing cost for each point of fall damage a citizen would take by dropping down
+     */
+    public static final double CITIZEN_DROP_DAMAGE_COST = 100;
 }

@@ -1,6 +1,7 @@
 package com.minecolonies.api.entity.citizen;
 
 import com.google.common.collect.Lists;
+import com.minecolonies.api.MinecoloniesAPIProxy;
 import com.minecolonies.api.client.render.modeltype.IModelType;
 import com.minecolonies.api.client.render.modeltype.ModModelTypes;
 import com.minecolonies.api.client.render.modeltype.registry.IModelTypeRegistry;
@@ -351,6 +352,7 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
             this.navigation = pathNavigate;
             this.pathNavigate.setCanFloat(true);
             this.pathNavigate.setSwimSpeedFactor(CITIZEN_SWIM_BONUS);
+            this.pathNavigate.getPathingOptions().withDropLimit(MinecoloniesAPIProxy.getInstance().getConfig().getServer().citizenMaxDropHeight.get(), CITIZEN_DROP_DAMAGE_COST);
             this.pathNavigate.getPathingOptions().setEnterDoors(true);
             this.pathNavigate.getPathingOptions().setCanOpenDoors(true);
             this.pathNavigate.setStuckHandler(PathingStuckHandler.createStuckHandler().withTeleportOnFullStuck().withTeleportSteps(5));

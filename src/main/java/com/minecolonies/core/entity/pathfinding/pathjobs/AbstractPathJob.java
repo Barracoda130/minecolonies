@@ -74,6 +74,11 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
     private final Level actualWorld;
 
     /**
+     * Amount of blocks which can be dropped down without taking damage
+     */
+    private static final int SAFE_DROP_HEIGHT = 3;
+
+    /**
      * The entity this job belongs to, can be none
      */
     @Nullable
@@ -1061,6 +1066,11 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
                 {
                     cost += pathingOptions.dropCost * Math.abs(dY * dY * dY);
                 }
+
+                if (-dY > SAFE_DROP_HEIGHT)
+                {
+                    cost += pathingOptions.dropDamageCost * (-dY - SAFE_DROP_HEIGHT);
+                }
             }
         }
 
@@ -1630,7 +1640,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             return Integer.MIN_VALUE;
         }
 
-        for (int i = 2; i <= (pathingOptions.canDrop ? 10 : 2); i++)
+        for (int i = 2; i <= (pathingOptions.canDrop ? pathingOptions.maxDropHeight + 1 : 2); i++)
         {
             final BlockState below = cachedBlockLookup.getBlockState(x, y - i, z);
             if (!canLeaveBlock(x, y - 1, z, x, y, z, false))
@@ -1947,6 +1957,12 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
     public void setPathingOptions(final PathingOptions pathingOptions)
     {
         this.pathingOptions.importFrom(pathingOptions);
+
+        if (entity != null && this.pathingOptions.dropDamageCost > 0)
+        {
+            // Never drop down further than we can survive
+            this.pathingOptions.maxDropHeight = Math.min(this.pathingOptions.maxDropHeight, SAFE_DROP_HEIGHT + Math.max(0, (int) Math.ceil(entity.getHealth()) - 1));
+        }
     }
 
     @Override

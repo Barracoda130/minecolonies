@@ -10,6 +10,7 @@ import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.items.ModItems;
 import com.minecolonies.api.util.BlockPosUtil;
 import com.minecolonies.api.util.InventoryUtils;
+import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.colony.buildings.AbstractBuildingGuards;
 import com.minecolonies.core.colony.buildings.modules.settings.GuardTaskSetting;
 import com.minecolonies.core.colony.jobs.AbstractJobGuard;
@@ -43,6 +44,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.BiPredicate;
 
+import static com.minecolonies.api.util.constant.CitizenConstants.CITIZEN_DROP_DAMAGE_COST;
 import static com.minecolonies.api.research.util.ResearchConstants.DRUID_USE_POTIONS;
 import static com.minecolonies.api.util.constant.GuardConstants.*;
 import static com.minecolonies.core.entity.ai.BehaviourStateGroup.GUARD_ABORT_AND_FIGHT;
@@ -117,6 +119,7 @@ public class DruidCombatAI extends AttackMoveAI<EntityCitizen>
         combatPathingOptions.withOnPathCost(0.8);
         combatPathingOptions.withJumpCost(0.01);
         combatPathingOptions.withDropCost(1.5);
+        combatPathingOptions.withDropLimit(MineColonies.getConfig().getServer().citizenMaxDropHeight.get(), CITIZEN_DROP_DAMAGE_COST);
     }
 
     @Override
