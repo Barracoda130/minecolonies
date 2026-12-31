@@ -13,5 +13,10 @@ public enum RoadMarkType
     /**
      * Edge of a road, can be crossed but should not be walked along.
      */
-    CURB
+    CURB,
+
+    /**
+     * Explicitly not marked by a player, the block type decides as usual. Saved, so that automatic marking does not mark it again.
+     */
+    UNMARKED
 }

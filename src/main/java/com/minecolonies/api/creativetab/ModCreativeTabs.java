@@ -49,6 +49,7 @@ public final class ModCreativeTabs
 
           output.accept(ModItems.scepterLumberjack);
           output.accept(ModItems.permTool);
+          output.accept(ModItems.scepterRoad);
           output.accept(ModItems.scepterGuard);
             output.accept(ModItems.assistantHammer_Gold);
             output.accept(ModItems.assistantHammer_Iron);

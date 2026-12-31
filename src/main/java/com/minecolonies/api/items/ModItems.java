@@ -14,6 +14,7 @@ public final class ModItems
 {
     public static Item supplyChest;
     public static Item permTool;
+    public static Item scepterRoad;
     public static Item scepterGuard;
     public static Item assistantHammer_Iron;
     public static Item assistantHammer_Gold;

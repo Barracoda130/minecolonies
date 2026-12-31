@@ -413,6 +413,11 @@ public final class WindowConstants
     public static final String BUTTON_BLOCK_TOOL = "blockTool";
 
     /**
+     * Button to get the road tool.
+     */
+    public static final String BUTTON_ROAD_TOOL = "roadTool";
+
+    /**
      * Button to select a block for a replacement.
      */
     public static final String BUTTON_SELECT = "select";

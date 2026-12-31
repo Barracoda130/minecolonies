@@ -1,5 +1,6 @@
 package com.minecolonies.core.entity.pathfinding.roads;
 
+import com.ldtteam.structurize.blocks.ModBlocks;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
 import com.minecolonies.api.colony.workorders.IWorkOrder;
 import com.minecolonies.api.colony.workorders.WorkOrderType;
@@ -9,7 +10,9 @@ import com.minecolonies.core.colony.workorders.WorkOrderDecoration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,17 +61,43 @@ public final class BlueprintRoads
     public static void updateMarks(final ServerLevel level, final Blueprint blueprint, final BlockPos location, final boolean hasCurbs, final boolean remove)
     {
         final BlockPos origin = location.subtract(blueprint.getPrimaryBlockOffset());
+        if (remove)
+        {
+            RoadMarks.getOrCreate(level).remove(getBlockPositions(blueprint, origin));
+            return;
+        }
+
         final Map<BlockPos, RoadMarkType> changes = new HashMap<>();
         for (final Map.Entry<BlockPos, RoadMarkType> entry : RoadClassifier.classify(blueprint, hasCurbs).entrySet())
         {
             final BlockPos pos = origin.offset(entry.getKey());
-            changes.put(pos, remove || level.getBlockState(pos).isAir() ? null : entry.getValue());
+            changes.put(pos, level.getBlockState(pos).isAir() ? null : entry.getValue());
         }
 
         if (!changes.isEmpty())
         {
-            RoadMarks.getOrCreate(level).update(level, changes);
+            RoadMarks.getOrCreate(level).setAutomatic(level, changes);
         }
+    }
+
+    /**
+     * Gets the world positions of everything the blueprint consists of, without air and placeholders.
+     */
+    private static List<BlockPos> getBlockPositions(final Blueprint blueprint, final BlockPos origin)
+    {
+        final List<BlockPos> positions = new ArrayList<>();
+        for (final BlockPos pos : BlockPos.betweenClosed(0, 0, 0, blueprint.getSizeX() - 1, blueprint.getSizeY() - 1, blueprint.getSizeZ() - 1))
+        {
+            final BlockState state = blueprint.getBlockState(pos);
+            if (!state.isAir()
+                && !state.is(ModBlocks.blockSubstitution.get())
+                && !state.is(ModBlocks.blockSolidSubstitution.get())
+                && !state.is(ModBlocks.blockFluidSubstitution.get()))
+            {
+                positions.add(origin.offset(pos));
+            }
+        }
+        return positions;
     }
 
     /**

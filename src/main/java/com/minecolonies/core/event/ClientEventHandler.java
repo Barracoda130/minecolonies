@@ -26,6 +26,7 @@ import com.minecolonies.api.util.Log;
 import com.minecolonies.api.util.constant.ColonyConstants;
 import com.minecolonies.api.util.constant.Constants;
 import com.minecolonies.api.util.constant.TranslationConstants;
+import com.minecolonies.core.entity.pathfinding.roads.ClientRoadMarks;
 import com.minecolonies.core.client.gui.WindowBuildingBrowser;
 import com.minecolonies.core.client.gui.containers.WindowCitizenInventory;
 import com.minecolonies.core.client.render.worldevent.ColonyBorderRenderer;
@@ -134,6 +135,7 @@ public class ClientEventHandler
     public static void onPlayerLogout(@NotNull final ClientPlayerNetworkEvent.LoggingOut event)
     {
         ColonyBorderRenderer.cleanup();
+        ClientRoadMarks.clear();
         WindowBuildingBrowser.clearCache();
         IColonyManager.getInstance().resetColonyViews();
         Log.getLogger().info("Removed all colony views");
