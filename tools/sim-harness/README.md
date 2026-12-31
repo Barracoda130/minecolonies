@@ -1,0 +1,20 @@
+# Colony simulation harness
+
+Test only. Runs a saved colony on a development build as fast as possible, with every source of
+randomness seeded, and writes logs to analyse afterwards. Nothing here ends up in the mod jar.
+
+1. In the checkout to test, write its launch command (repeat after every code change, since this also compiles it):
+   `gradlew --no-daemon -I <this folder>/dump-run.init.gradle dumpServerRun`
+2. Run it. The save folder holds `region/`, `minecolonies/colonies.dat` and
+   `minecolonies/minecraft/overworld/colony1.dat`, taken from a `/mc colony export`:
+   `python run_sim.py --checkout <checkout> --save <save> --eula <accepted eula.txt> --out <new folder> --seed 1 --ticks 24000`
+3. Check two runs against each other: `python compare_runs.py <folder> <folder>`
+
+Each run folder has `run.json`, `result.json` (statistics gained during the run), `samples.csv` (each citizen once per
+second), `hashes.csv` (state fingerprint per tick), `status.txt` (progress) and `console.log`.
+
+How it is made repeatable:
+- A Java agent redirects unseeded randoms, the clock and background blueprint loading to `SimHooks`.
+- Path searches run immediately on the server thread. `--threaded-paths` turns this off, and with it the repeatability.
+- Chunks are loaded first and put in a fixed order. Mob spawning, weather, traders and patrols are off.
+- MineColonies' slowdown of the citizen AI on slow ticks is switched off.

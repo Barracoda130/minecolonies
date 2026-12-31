@@ -1,0 +1,23 @@
+// Writes the java command of the development server to build/sim/server-run.json, so the
+// simulation can be started without keeping Gradle in memory. Changes nothing in the build itself.
+allprojects { p ->
+    p.afterEvaluate {
+        p.tasks.register('dumpServerRun') {
+            dependsOn(p.provider { p.tasks.named('runServer').get().taskDependencies.getDependencies(p.tasks.named('runServer').get()) })
+            doLast {
+                def run = p.tasks.named('runServer').get()
+                def out = p.file('build/sim/server-run.json')
+                out.parentFile.mkdirs()
+                out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+                    java      : run.javaLauncher.getOrNull()?.executablePath?.asFile?.absolutePath,
+                    jvmArgs   : run.allJvmArgs.collect { it.toString() },
+                    mainClass : run.mainClass.get(),
+                    args      : (run.args ?: []).collect { it.toString() } + run.argumentProviders.collectMany { it.asArguments().collect { a -> a.toString() } },
+                    classpath : run.classpath.files.collect { it.absolutePath },
+                    env       : run.environment.findAll { k, v -> !System.getenv().containsKey(k) || System.getenv(k) != v.toString() }.collectEntries { k, v -> [k, v.toString()] }
+                ]))
+                println "wrote ${out}"
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0"
+[[mods]]
+modId="simharness"
+version="1.0"
+displayName="Simulation harness (test only)"
+[[dependencies.simharness]]
+modId="minecolonies"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
