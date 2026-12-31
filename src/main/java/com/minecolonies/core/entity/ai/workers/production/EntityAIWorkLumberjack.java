@@ -19,6 +19,7 @@ import com.minecolonies.core.entity.ai.workers.crafting.AbstractEntityAICrafting
 import com.minecolonies.core.entity.ai.workers.util.Tree;
 import com.minecolonies.core.entity.pathfinding.PathfindingUtils;
 import com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate;
+import com.minecolonies.core.entity.pathfinding.pathjobs.PathJobFindTree;
 import com.minecolonies.core.entity.pathfinding.pathjobs.PathJobMoveToWithPassable;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
 import com.minecolonies.core.entity.pathfinding.pathresults.TreePathResult;
@@ -496,7 +497,9 @@ public class EntityAIWorkLumberjack extends AbstractEntityAICrafting<JobLumberja
     {
         final boolean shouldBreakLeaves = building.shouldDefoliate() || job.getTree().isNetherTree();
 
-        if (building.shouldRestrict() && !BlockPosUtil.isInArea(building.getStartRestriction(), building.getEndRestriction(), job.getTree().getLocation()))
+        // Check the log the search found, as the lowest log of the tree can be outside of the area. After a reload only the lowest log is known.
+        final BlockPos foundLog = pathResult != null && pathResult.treeLocation != null ? pathResult.treeLocation : job.getTree().getLocation();
+        if (building.shouldRestrict() && !PathJobFindTree.isLogInRestriction(building.getStartRestriction(), building.getEndRestriction(), foundLog))
         {
             job.setTree(null);
             pathResult = null;
