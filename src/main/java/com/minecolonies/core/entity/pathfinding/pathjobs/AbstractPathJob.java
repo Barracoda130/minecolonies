@@ -16,6 +16,8 @@ import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.blocks.BlockDecorationController;
 import com.minecolonies.core.entity.pathfinding.*;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
+import com.minecolonies.core.entity.pathfinding.roads.RoadMarkType;
+import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import com.minecolonies.core.entity.pathfinding.world.CachingBlockLookup;
 import com.minecolonies.core.entity.pathfinding.world.ChunkCache;
 import com.minecolonies.core.network.messages.client.SyncPathMessage;
@@ -153,6 +155,17 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
     protected double heuristicMod = 2;
 
     /**
+     * Marked roads and curbs, can be none
+     */
+    @Nullable
+    private final RoadMarks roadMarks;
+
+    /**
+     * Additional cost of walking on the curb of a road
+     */
+    private final double additionalCurbCost = MineColonies.getConfig().getServer().curbCost.get() - 1;
+
+    /**
      * First node
      */
     private MNode startNode = null;
@@ -186,6 +199,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         final int maxX = (int) (start.getX() + range * 1.3);
         final int maxZ = (int) (start.getZ() + range * 1.3);
         this.world = new ChunkCache(world, new BlockPos(minX, 0, minZ), new BlockPos(maxX, 0, maxZ));
+        this.roadMarks = ((ChunkCache) this.world).getRoadMarks();
         this.actualWorld = world;
 
         this.maxNodes = Math.min(MAX_NODES, range * range);
@@ -223,6 +237,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         this.start = new BlockPos(start);
 
         world = chunkCache;
+        roadMarks = chunkCache instanceof ChunkCache cache ? cache.getRoadMarks() : null;
         cachedBlockLookup = new CachingBlockLookup(start, this.world);
         this.actualWorld = actualWorld;
 
@@ -256,6 +271,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         final int maxX = Math.max(start.getX(), end.getX()) + expandedRange;
         final int maxZ = Math.max(start.getZ(), end.getZ()) + expandedRange;
         this.world = new ChunkCache(world, new BlockPos(minX, 0, minZ), new BlockPos(maxX, 0, maxZ));
+        this.roadMarks = ((ChunkCache) this.world).getRoadMarks();
 
         // Max nodes in relation to the box area
         final int xDiff = Math.max(1, Math.abs(start.getX() - end.getX()));
@@ -859,7 +875,8 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         }
 
         final boolean swimStart = isSwimming && !node.isSwimming();
-        final boolean onRoad = WorkerUtil.isPathBlock(belowState.getBlock());
+        final RoadMarkType roadMark = roadMarks == null ? null : roadMarks.getMark(nextX, nextY - 1, nextZ, belowState.getBlock());
+        final boolean onRoad = roadMark == null ? WorkerUtil.isPathBlock(belowState.getBlock()) : roadMark == RoadMarkType.ROAD;
         final boolean onRails = pathingOptions.canUseRails() && (corner ? belowState : state).getBlock() instanceof BaseRailBlock;
         final boolean railsExit = !onRails && node != null && node.isOnRails();
         final boolean ladder = PathfindingUtils.isLadder(state, pathingOptions, nextX, nextY, nextZ, cachedBlockLookup);
@@ -881,6 +898,10 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             }
 
             nextCost = computeCost(costFrom, dX, dY, dZ, isSwimming, onRoad, isDiving, onRails, railsExit, swimStart, ladder, state, belowState, nextX, nextY, nextZ);
+            if (roadMark == RoadMarkType.CURB && !isSwimming)
+            {
+                nextCost += additionalCurbCost;
+            }
             nextCost += computeTurnPenalty(costFrom, nextX, nextZ, pathingOptions.getTurnPenalty());
             nextCost = modifyCost(nextCost, costFrom, swimStart, isSwimming, nextX, nextY, nextZ, state, belowState);
 

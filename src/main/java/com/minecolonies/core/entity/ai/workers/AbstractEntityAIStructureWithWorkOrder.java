@@ -31,6 +31,7 @@ import com.minecolonies.core.colony.workorders.WorkOrderMiner;
 import com.minecolonies.core.entity.ai.workers.util.BlueprintFrameIterator;
 import com.minecolonies.core.entity.ai.workers.util.BuildingProgressStage;
 import com.minecolonies.core.entity.ai.workers.util.WorkerLoadOnlyStructureHandler;
+import com.minecolonies.core.entity.pathfinding.roads.BlueprintRoads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -421,6 +422,7 @@ public abstract class AbstractEntityAIStructureWithWorkOrder<J extends AbstractJ
                     break;
             }
 
+            BlueprintRoads.onWorkOrderCompleted(world, wo);
             building.complete(worker.getCitizenData());
 
             if (wo instanceof WorkOrderBuilding workOrderBuilding)

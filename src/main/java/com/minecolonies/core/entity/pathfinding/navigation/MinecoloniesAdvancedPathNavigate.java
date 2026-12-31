@@ -15,7 +15,7 @@ import com.minecolonies.core.entity.pathfinding.*;
 import com.minecolonies.core.entity.pathfinding.pathjobs.*;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
 import com.minecolonies.core.entity.pathfinding.pathresults.TreePathResult;
-import com.minecolonies.core.util.WorkerUtil;
+import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -447,7 +447,7 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
 
         if (ColonyConstants.rand.nextInt(20) == 0)
         {
-            if (WorkerUtil.isPathBlock(level.getBlockState(findBlockUnderEntity(ourEntity)).getBlock()))
+            if (isRoad(findBlockUnderEntity(ourEntity)))
             {
                 speedModifier = ON_PATH_SPEED_MULTIPLIER * getSpeedFactor();
             }
@@ -604,8 +604,19 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
     protected boolean canMoveDirectly(final Vec3 start, final Vec3 end)
     {
         // TODO improve road walking. This is better in some situations, but still not great.
-        return !WorkerUtil.isPathBlock(level.getBlockState(BlockPos.containing(start.x, start.y - 1, start.z)).getBlock())
+        return !isRoad(BlockPos.containing(start.x, start.y - 1, start.z))
             && super.canMoveDirectly(start, end);
+    }
+
+    /**
+     * Check if the block at the given position is a road.
+     *
+     * @param pos the position of the block walked on.
+     * @return true if so.
+     */
+    private boolean isRoad(final BlockPos pos)
+    {
+        return RoadMarks.isRoad(RoadMarks.get(level), pos.getX(), pos.getY(), pos.getZ(), level.getBlockState(pos).getBlock());
     }
 
     public double getSpeedFactor()
