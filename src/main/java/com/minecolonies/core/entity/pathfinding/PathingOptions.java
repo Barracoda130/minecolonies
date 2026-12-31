@@ -94,6 +94,11 @@ public class PathingOptions
     public double divingCost = 4D;
 
     /**
+     * Whether to keep searching for a cheaper path, like one using roads, even if the entity is used to expensive paths.
+     */
+    public boolean searchHarderForRoads = false;
+
+    /**
      * Cost added for going against the blocks inherent direction/facing value
      */
     public double badDirectionCost = 5;
@@ -521,6 +526,7 @@ public class PathingOptions
         farmlandCost = pathingOptions.farmlandCost;
         leavesCost = pathingOptions.leavesCost;
         useSlabHeight = pathingOptions.useSlabHeight;
+        searchHarderForRoads = pathingOptions.searchHarderForRoads;
 
         canUseRails = pathingOptions.canUseRails;
         canSwim = pathingOptions.canSwim;

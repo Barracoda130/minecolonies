@@ -123,6 +123,7 @@ public class ServerConfiguration extends AbstractConfiguration
     public final DoubleValue pathCostDive;
     public final DoubleValue pathCostDoor;
     public final DoubleValue pathCostCaveAir;
+    public final BooleanValue searchHarderForRoads;
 
     /*  --------------------------------------------------------------------------------- *
      *  ------------------- ######## Request System Settings ######## ------------------- *
@@ -230,6 +231,7 @@ public class ServerConfiguration extends AbstractConfiguration
         pathCostDive = defineDouble("pathCostDive", 4, 0, 64);
         pathCostDoor = defineDouble("pathCostDoor", 3, 0, 64);
         pathCostCaveAir = defineDouble("pathCostCaveAir", 3, 0, 64);
+        searchHarderForRoads = defineBoolean("searchharderforroads", false);
 
         swapToCategory("requestSystem");
 

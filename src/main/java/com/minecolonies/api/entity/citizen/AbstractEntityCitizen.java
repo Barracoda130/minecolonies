@@ -369,6 +369,7 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
             this.pathNavigate.getPathingOptions().setEnterDoors(true);
             this.pathNavigate.getPathingOptions().withTerrainCosts(CITIZEN_FARMLAND_COST, CITIZEN_LEAVES_COST, true);
             this.pathNavigate.getPathingOptions().setCanOpenDoors(true);
+            this.pathNavigate.getPathingOptions().searchHarderForRoads = MinecoloniesAPIProxy.getInstance().getConfig().getServer().searchHarderForRoads.get();
             applyConfiguredPathCosts(this.pathNavigate.getPathingOptions());
             this.pathNavigate.setStuckHandler(PathingStuckHandler.createStuckHandler()
                 .withTeleportOnFullStuck()
