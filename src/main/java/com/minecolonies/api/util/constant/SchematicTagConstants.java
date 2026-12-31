@@ -20,6 +20,12 @@ public class SchematicTagConstants
     public static final String TAG_V_FRAME   = "vframe";
 
     /**
+     * Road tags, set on the surface block which is walked on. They override the automatic detection of roads and curbs.
+     */
+    public static final String TAG_PATH     = "path";
+    public static final String TAG_NOT_PATH = "not_path";
+
+    /**
      * Gate tags.
      */
     public static final String TAG_KNIGHT = "knight";
