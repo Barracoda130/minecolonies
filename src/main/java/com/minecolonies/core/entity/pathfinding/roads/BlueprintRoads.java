@@ -47,6 +47,11 @@ public final class BlueprintRoads
         if (level instanceof ServerLevel serverLevel && MineColonies.getConfig().getServer().blueprintRoads.get())
         {
             final Blueprint blueprint = workOrder.getBlueprint();
+            if (blueprint == null)
+            {
+                return;
+            }
+
             final BlockPos location = workOrder.getLocation();
 
             final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
