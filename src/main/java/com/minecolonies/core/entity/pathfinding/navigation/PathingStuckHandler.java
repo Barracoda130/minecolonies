@@ -490,7 +490,9 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
 
         if (trackProgress)
         {
+            // Only fall back to earlier levels when there was progress
             rememberedStuckLevel = Math.max(rememberedStuckLevel, stuckLevel);
+            stuckLevel = rememberedStuckLevel;
         }
     }
 
