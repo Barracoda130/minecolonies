@@ -1,6 +1,8 @@
 package com.minecolonies.core.entity.pathfinding.roads;
 
+import com.ldtteam.structurize.blockentities.interfaces.IBlueprintDataProviderBE;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
+import com.ldtteam.structurize.blueprints.v1.BlueprintTagUtils;
 import com.minecolonies.api.colony.workorders.IWorkOrder;
 import com.minecolonies.api.colony.workorders.WorkOrderType;
 import com.minecolonies.api.configuration.ServerConfiguration;
@@ -14,9 +16,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import static com.minecolonies.api.util.constant.SchematicTagConstants.TAG_NOT_PATH;
+import static com.minecolonies.api.util.constant.SchematicTagConstants.TAG_PATH;
 
 /**
- * Marks the blocks of road blueprints for pathing.
+ * Marks the blocks of road blueprints, and those tagged by the author of any blueprint, for pathing.
  */
 public final class BlueprintRoads
 {
@@ -30,40 +36,86 @@ public final class BlueprintRoads
     }
 
     /**
-     * Updates the marks after a builder finished a workorder, does nothing if it is not for a road.
+     * Updates the marks after a builder finished a workorder, does nothing if it is neither for a road nor has road tags.
+     * Has to be called before the workorder updates the block entity of the anchor, which still knows the tags of the previous blueprint until then.
      *
      * @param level     the level.
      * @param workOrder the finished workorder.
      */
     public static void onWorkOrderCompleted(final Level level, final IWorkOrder workOrder)
     {
-        if (level instanceof ServerLevel serverLevel
-            && workOrder instanceof WorkOrderDecoration
-            && MineColonies.getConfig().getServer().blueprintRoads.get()
-            && isRoad(workOrder.getStructurePath()))
+        if (level instanceof ServerLevel serverLevel && MineColonies.getConfig().getServer().blueprintRoads.get())
         {
-            updateMarks(serverLevel, workOrder.getBlueprint(), workOrder.getLocation(), hasCurbs(workOrder.getStructurePath()), workOrder.getWorkOrderType() == WorkOrderType.REMOVE);
+            final Blueprint blueprint = workOrder.getBlueprint();
+            final BlockPos location = workOrder.getLocation();
+
+            final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
+            if (workOrder instanceof WorkOrderDecoration && isRoad(workOrder.getStructurePath()))
+            {
+                marks.putAll(detectMarks(blueprint, location, hasCurbs(workOrder.getStructurePath())));
+            }
+            marks.putAll(getTaggedMarks(BlueprintTagUtils.getBlueprintTags(blueprint), location));
+
+            final Set<BlockPos> previous = level.getBlockEntity(location) instanceof IBlueprintDataProviderBE anchor
+                ? getTaggedMarks(anchor.getPositionedTags(), location).keySet()
+                : Set.of();
+            updateMarks(serverLevel, marks, previous, workOrder.getWorkOrderType() == WorkOrderType.REMOVE);
         }
+    }
+
+    /**
+     * Guesses which blocks of a road blueprint are road or curb.
+     *
+     * @param blueprint the blueprint, in the rotation it got placed in.
+     * @param location  the position of its anchor.
+     * @param hasCurbs  whether to look for curbs.
+     * @return types by world position.
+     */
+    private static Map<BlockPos, RoadMarkType> detectMarks(final Blueprint blueprint, final BlockPos location, final boolean hasCurbs)
+    {
+        final BlockPos origin = location.subtract(blueprint.getPrimaryBlockOffset());
+        final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
+        RoadClassifier.classify(blueprint, hasCurbs).forEach((pos, type) -> marks.put(origin.offset(pos), type));
+        return marks;
+    }
+
+    /**
+     * Gets the marks set by the author of a blueprint. If a block has both tags it is not a path.
+     *
+     * @param tags     the tags by position relative to the anchor, in the rotation the blueprint got placed in.
+     * @param location the position of the anchor.
+     * @return types by world position.
+     */
+    private static Map<BlockPos, RoadMarkType> getTaggedMarks(final Map<BlockPos, List<String>> tags, final BlockPos location)
+    {
+        final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
+        for (final Map.Entry<BlockPos, List<String>> entry : tags.entrySet())
+        {
+            if (entry.getValue().contains(TAG_NOT_PATH))
+            {
+                marks.put(location.offset(entry.getKey()), RoadMarkType.CURB);
+            }
+            else if (entry.getValue().contains(TAG_PATH))
+            {
+                marks.put(location.offset(entry.getKey()), RoadMarkType.ROAD);
+            }
+        }
+        return marks;
     }
 
     /**
      * Updates the marks for a placed or removed blueprint.
      *
-     * @param level     the level.
-     * @param blueprint the blueprint, in the rotation it got placed in.
-     * @param location  the position of its anchor.
-     * @param hasCurbs  whether to look for curbs.
-     * @param remove    whether it got removed.
+     * @param level    the level.
+     * @param marks    the marks of the blueprint by world position.
+     * @param previous world positions which were tagged before, their marks are removed if they have no new one.
+     * @param remove   whether it got removed.
      */
-    public static void updateMarks(final ServerLevel level, final Blueprint blueprint, final BlockPos location, final boolean hasCurbs, final boolean remove)
+    private static void updateMarks(final ServerLevel level, final Map<BlockPos, RoadMarkType> marks, final Set<BlockPos> previous, final boolean remove)
     {
-        final BlockPos origin = location.subtract(blueprint.getPrimaryBlockOffset());
         final Map<BlockPos, RoadMarkType> changes = new HashMap<>();
-        for (final Map.Entry<BlockPos, RoadMarkType> entry : RoadClassifier.classify(blueprint, hasCurbs).entrySet())
-        {
-            final BlockPos pos = origin.offset(entry.getKey());
-            changes.put(pos, remove || level.getBlockState(pos).isAir() ? null : entry.getValue());
-        }
+        previous.forEach(pos -> changes.put(pos, null));
+        marks.forEach((pos, type) -> changes.put(pos, remove || level.getBlockState(pos).isAir() ? null : type));
 
         if (!changes.isEmpty())
         {
