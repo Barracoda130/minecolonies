@@ -1,6 +1,7 @@
 package com.minecolonies.api.entity.citizen;
 
 import com.google.common.collect.Lists;
+import com.minecolonies.api.MinecoloniesAPIProxy;
 import com.minecolonies.api.client.render.modeltype.IModelType;
 import com.minecolonies.api.client.render.modeltype.ModModelTypes;
 import com.minecolonies.api.client.render.modeltype.registry.IModelTypeRegistry;
@@ -8,6 +9,7 @@ import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.ICitizenDataView;
 import com.minecolonies.api.colony.jobs.IJob;
 import com.minecolonies.api.colony.requestsystem.location.ILocation;
+import com.minecolonies.api.configuration.ServerConfiguration;
 import com.minecolonies.api.entity.ai.statemachine.states.EntityState;
 import com.minecolonies.api.entity.ai.statemachine.states.IState;
 import com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickRateStateMachine;
@@ -19,6 +21,7 @@ import com.minecolonies.api.inventory.InventoryCitizen;
 import com.minecolonies.api.sounds.EventType;
 import com.minecolonies.api.util.*;
 import com.minecolonies.api.util.constant.ColonyConstants;
+import com.minecolonies.core.entity.pathfinding.PathingOptions;
 import com.minecolonies.core.entity.pathfinding.navigation.AbstractAdvancedPathNavigate;
 import com.minecolonies.core.entity.pathfinding.navigation.PathingStuckHandler;
 import com.mojang.datafixers.util.Pair;
@@ -353,9 +356,29 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
             this.pathNavigate.setSwimSpeedFactor(CITIZEN_SWIM_BONUS);
             this.pathNavigate.getPathingOptions().setEnterDoors(true);
             this.pathNavigate.getPathingOptions().setCanOpenDoors(true);
+            applyConfiguredPathCosts(this.pathNavigate.getPathingOptions());
             this.pathNavigate.setStuckHandler(PathingStuckHandler.createStuckHandler().withTeleportOnFullStuck().withTeleportSteps(5));
         }
         return pathNavigate;
+    }
+
+    /**
+     * Applies the path costs from the server config to the citizen's own pathing options.
+     *
+     * @param options the options to change
+     */
+    private static void applyConfiguredPathCosts(final PathingOptions options)
+    {
+        final ServerConfiguration config = MinecoloniesAPIProxy.getInstance().getConfig().getServer();
+        options.withOnPathCost(config.pathCostRoad.get())
+            .withOnRailCost(config.pathCostRail.get())
+            .withJumpCost(config.pathCostJump.get())
+            .withDropCost(config.pathCostDrop.get())
+            .withSwimCost(config.pathCostSwim.get())
+            .withStartSwimCost(config.pathCostEnterWater.get())
+            .withDivingCost(config.pathCostDive.get())
+            .withToggleCost(config.pathCostDoor.get());
+        options.caveAirCost = config.pathCostCaveAir.get();
     }
 
     /**
