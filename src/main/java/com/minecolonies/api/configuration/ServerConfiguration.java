@@ -108,6 +108,7 @@ public class ServerConfiguration extends AbstractConfiguration
 
     public final IntValue minimumRailsToPath;
     public final DoubleValue pathNodeLimitMultiplier;
+    public final BooleanValue searchHarderForRoads;
 
     /*  --------------------------------------------------------------------------------- *
      *  ------------------- ######## Request System Settings ######## ------------------- *
@@ -200,6 +201,7 @@ public class ServerConfiguration extends AbstractConfiguration
 
         pathNodeLimitMultiplier = defineDouble("pathNodeLimitMultiplier", 1, 1, 4);
         minimumRailsToPath = defineInteger("minimumrailstopath", 8, 5, 100);
+        searchHarderForRoads = defineBoolean("searchharderforroads", false);
 
         swapToCategory("requestSystem");
 

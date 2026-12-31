@@ -252,6 +252,8 @@
   "minecolonies.config.pathfindingdebugdraw.comment": "Show pathfinding paths (might be laggy).",
   "minecolonies.config.minimumrailstopath": "Minimum Rails",
   "minecolonies.config.minimumrailstopath.comment": "Minimum number of consecutive rails for citizens to use them.",
+  "minecolonies.config.searchharderforroads": "Search Harder for Roads",
+  "minecolonies.config.searchharderforroads.comment": "Citizens keep looking for a cheaper route, even if they are not used to roads. This helps them find roads further away, at the cost of more searching (offthread). Reload the world after changing it.",
   "minecolonies.config.pathNodeLimitMultiplier": "Pathfinding Node Limit",
   "minecolonies.config.pathNodeLimitMultiplier.comment": "Increases the pathfinding node limit by the given factor, enabling citizens to search a bigger area at the cost of performance (offthread) for more accurate pathfinding.",
   "minecolonies.config.enabledebuglogging": "Enable Debug Logging",

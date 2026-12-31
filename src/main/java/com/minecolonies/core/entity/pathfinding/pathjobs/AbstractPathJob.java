@@ -52,6 +52,11 @@ import static com.minecolonies.core.entity.pathfinding.PathingOptions.MAX_COST;
 public abstract class AbstractPathJob implements Callable<Path>, IPathJob
 {
     /**
+     * Highest historic cost per block to compare a found path with, when searching harder for roads. A plain step costs 1.
+     */
+    private static final double MAX_HISTORIC_COST_PER_DIST = 0.7;
+
+    /**
      * Maximium amount of nodes explored
      */
     public static final int MAX_NODES = 8000;
@@ -608,12 +613,16 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
 
             if (reaches && entity != null && entity.getNavigation() instanceof IDynamicHeuristicNavigator navigator)
             {
+                // A high historic value would accept nearly any path, search jobs have no use for a cheaper one
+                final double historicCostPerDist = pathingOptions.searchHarderForRoads && !(this instanceof ISearchPathJob)
+                    ? Math.min(MAX_HISTORIC_COST_PER_DIST, navigator.getAvgHeuristicModifier())
+                    : navigator.getAvgHeuristicModifier();
                 double foundPathCostPerDist = node.getCost() / Math.max(1, BlockPosUtil.distManhattan(start, node.x, node.y, node.z));
 
                 // If the path we found is per block more expensive than the entities historic we explore more for a potential cheaper path
-                if (foundPathCostPerDist > navigator.getAvgHeuristicModifier())
+                if (foundPathCostPerDist > historicCostPerDist)
                 {
-                    double modifier = Math.min(0.8, Math.max(0.3, navigator.getAvgHeuristicModifier() / foundPathCostPerDist));
+                    double modifier = Math.min(0.8, Math.max(0.3, historicCostPerDist / foundPathCostPerDist));
                     costPerEstimation *= modifier;
                 }
             }
