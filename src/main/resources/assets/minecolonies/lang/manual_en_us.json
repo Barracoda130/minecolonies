@@ -250,6 +250,8 @@
   "minecolonies.config.configlistrecruitmentitems.comment": "Items requested by Tavern visitors.",
   "minecolonies.config.pathfindingdebugdraw": "Pathfinding Debug Draw",
   "minecolonies.config.pathfindingdebugdraw.comment": "Show pathfinding paths (might be laggy).",
+  "minecolonies.config.citizenstucksecondsperblock": "Citizen Stuck Time Per Block",
+  "minecolonies.config.citizenstucksecondsperblock.comment": "Citizens which do not get closer to their destination for this many seconds per block of remaining distance (at least two minutes in total) are teleported there. Applies to citizens loaded after the change.",
   "minecolonies.config.minimumrailstopath": "Minimum Rails",
   "minecolonies.config.minimumrailstopath.comment": "Minimum number of consecutive rails for citizens to use them.",
   "minecolonies.config.pathNodeLimitMultiplier": "Pathfinding Node Limit",
