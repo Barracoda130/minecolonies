@@ -86,6 +86,11 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
     private double swimSpeedFactor = 1.0;
 
     /**
+     * Whether the entity is currently walking on a path block, which increases its speed
+     */
+    private boolean isOnPathBlock = false;
+
+    /**
      * Average heuristic
      */
     private double heuristicAvg = 1;
@@ -447,14 +452,8 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
 
         if (ColonyConstants.rand.nextInt(20) == 0)
         {
-            if (WorkerUtil.isPathBlock(level.getBlockState(findBlockUnderEntity(ourEntity)).getBlock()))
-            {
-                speedModifier = ON_PATH_SPEED_MULTIPLIER * getSpeedFactor();
-            }
-            else
-            {
-                speedModifier = getSpeedFactor();
-            }
+            isOnPathBlock = WorkerUtil.isPathBlock(level.getBlockState(findBlockUnderEntity(ourEntity)).getBlock());
+            speedModifier = getSpeedFactor();
         }
 
         if (isSneaking)
@@ -616,8 +615,8 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
             return speedModifier;
         }
 
-        speedModifier = walkSpeedFactor;
-        return walkSpeedFactor;
+        speedModifier = isOnPathBlock ? walkSpeedFactor * ON_PATH_SPEED_MULTIPLIER : walkSpeedFactor;
+        return speedModifier;
     }
 
     @Override
@@ -896,9 +895,9 @@ public class MinecoloniesAdvancedPathNavigate extends AbstractAdvancedPathNaviga
      */
     private BlockPos findBlockUnderEntity(@NotNull final Entity parEntity)
     {
-        int blockX = (int) Math.round(parEntity.getX());
+        int blockX = Mth.floor(parEntity.getX());
         int blockY = Mth.floor(parEntity.getY() - 0.2D);
-        int blockZ = (int) Math.round(parEntity.getZ());
+        int blockZ = Mth.floor(parEntity.getZ());
         return tempPos.set(blockX, blockY, blockZ);
     }
 
