@@ -1,6 +1,7 @@
 package com.minecolonies.core.entity.pathfinding.world;
 
 import com.minecolonies.api.util.WorldUtil;
+import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -54,6 +55,12 @@ public class ChunkCache implements LevelReader
     protected     Level          world;
 
     /**
+     * Marked roads of the world, can be none
+     */
+    @Nullable
+    private final RoadMarks      roadMarks;
+
+    /**
      * Dimension limits
      */
     private final int minBuildHeight;
@@ -84,9 +91,21 @@ public class ChunkCache implements LevelReader
             }
         }
         this.dimType = worldIn.dimensionType();
+        this.roadMarks = RoadMarks.get(worldIn);
 
         minBuildHeight = worldIn.getMinBuildHeight();
         maxBuildHeight = worldIn.getMaxBuildHeight();
+    }
+
+    /**
+     * Get the marked roads of the world.
+     *
+     * @return the marks or null if there are none.
+     */
+    @Nullable
+    public RoadMarks getRoadMarks()
+    {
+        return this.roadMarks;
     }
 
     /**
