@@ -66,6 +66,27 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
     private int timePerBlockDistance = 200;
 
     /**
+     * Distance in blocks an entity has to get closer to its destination to count as progress
+     */
+    private static final int MIN_PROGRESS_DIST = 5;
+
+    /**
+     * Whether getting closer to the destination is tracked. When enabled the global timeout only counts the time without progress,
+     * and the reached stuck level is remembered until there is progress.
+     */
+    private boolean trackProgress = false;
+
+    /**
+     * The closest distance to the current destination reached so far
+     */
+    private int closestDistance = Integer.MAX_VALUE;
+
+    /**
+     * The highest stuck level reached since the last progress towards the destination
+     */
+    private int rememberedStuckLevel = 0;
+
+    /**
      * The current stucklevel, determines actions taken
      */
     private int stuckLevel = STARTING_STUCK_LEVEL;
@@ -175,6 +196,7 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
         if (Objects.equals(prevDestination, navigator.getSafeDestination()))
         {
             globalTimeout += 10;
+            checkProgress(navigator);
             // Try path first, if path fits target pos
             if (globalTimeout > MIN_TP_DELAY)
             {
@@ -258,12 +280,40 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
     }
 
     /**
+     * Checks if the entity got closer to its destination than before, and if so restarts the timeout and forgets previous stuck levels
+     *
+     * @param navigator navigator to check
+     */
+    private void checkProgress(final NAV navigator)
+    {
+        final BlockPos destination = navigator.getSafeDestination();
+        if (!trackProgress || destination == null || destination.equals(BlockPos.ZERO))
+        {
+            return;
+        }
+
+        final int distance = BlockPosUtil.distManhattan(destination, navigator.getOurEntity().blockPosition());
+        if (closestDistance == Integer.MAX_VALUE)
+        {
+            closestDistance = distance;
+        }
+        else if (distance <= closestDistance - MIN_PROGRESS_DIST)
+        {
+            closestDistance = distance;
+            globalTimeout = 0;
+            rememberedStuckLevel = 0;
+        }
+    }
+
+    /**
      * Resets global stuck timers
      */
     @Override
     public void resetGlobalStuckTimers()
     {
         globalTimeout = 0;
+        closestDistance = Integer.MAX_VALUE;
+        rememberedStuckLevel = 0;
         prevDestination = BlockPos.ZERO;
         resetStuckTimers();
     }
@@ -355,7 +405,8 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
         // Clear path
         if (stuckLevel == 0)
         {
-            stuckLevel++;
+            // Continue where we left off, if we already got stuck on the way to this destination
+            stuckLevel = Math.max(1, rememberedStuckLevel);
             delayToNextUnstuckAction = 200;
             navigator.getOurEntity().stopRiding();
             navigator.recalc();
@@ -435,6 +486,11 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
         if (stuckLevel > 1 && rand.nextInt(6) == 0)
         {
             stuckLevel = Math.max(1, stuckLevel - 2);
+        }
+
+        if (trackProgress)
+        {
+            rememberedStuckLevel = Math.max(rememberedStuckLevel, stuckLevel);
         }
     }
 
@@ -677,6 +733,17 @@ public class PathingStuckHandler<NAV extends PathNavigation & IMinecoloniesNavig
     public PathingStuckHandler withTimePerBlockDistance(int time)
     {
         timePerBlockDistance = time;
+        return this;
+    }
+
+    /**
+     * Enables tracking of the progress towards the destination, see {@link #trackProgress}
+     *
+     * @return this
+     */
+    public PathingStuckHandler withProgressTracking()
+    {
+        trackProgress = true;
         return this;
     }
 
