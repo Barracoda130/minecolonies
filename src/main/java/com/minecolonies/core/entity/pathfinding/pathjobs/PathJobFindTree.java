@@ -31,6 +31,11 @@ import static com.minecolonies.core.entity.pathfinding.pathjobs.PathJobMoveToWit
 public class PathJobFindTree extends AbstractPathJob implements ISearchPathJob
 {
     /**
+     * Blocks added above and below the selected corners of a restricted area, to allow for uneven ground.
+     */
+    private static final int RESTRICTION_VERTICAL_TOLERANCE = 3;
+
+    /**
      * The list of trees the Lumberjack is not supposed to cut.
      */
     private final List<ItemStorage> excludedTrees;
@@ -119,12 +124,7 @@ public class PathJobFindTree extends AbstractPathJob implements ISearchPathJob
           new TreePathResult(),
           entity);
 
-        restrictionBox = new AABB(Math.min(startRestriction.getX(), endRestriction.getX()),
-          Math.min(startRestriction.getY(), endRestriction.getY()),
-          Math.min(startRestriction.getZ(), endRestriction.getZ()),
-          Math.max(startRestriction.getX(), endRestriction.getX()),
-          Math.max(startRestriction.getY(), endRestriction.getY()),
-          Math.max(startRestriction.getZ(), endRestriction.getZ()));
+        restrictionBox = getRestrictionBox(startRestriction, endRestriction);
 
         this.excludedTrees = excludedTrees;
         this.colony = colony;
@@ -132,6 +132,31 @@ public class PathJobFindTree extends AbstractPathJob implements ISearchPathJob
         this.leavesToSaplingMapCache = IColonyManager.getInstance().getCompatibilityManager().getLeavesToSaplingMapCopy();
 
         this.searchTowards = BlockPos.containing(restrictionBox.getCenter());
+    }
+
+    /**
+     * Get the box covered by a restricted area, including the selected corner blocks and the vertical tolerance.
+     *
+     * @param startRestriction start of the restricted area.
+     * @param endRestriction   end of the restricted area.
+     * @return the box.
+     */
+    private static AABB getRestrictionBox(final BlockPos startRestriction, final BlockPos endRestriction)
+    {
+        return AABB.encapsulatingFullBlocks(startRestriction, endRestriction).inflate(0, RESTRICTION_VERTICAL_TOLERANCE, 0);
+    }
+
+    /**
+     * Check if a log is one the search could find for a restricted area. The search tests the position the worker stands at, so the log next to it may be one block outside.
+     *
+     * @param startRestriction start of the restricted area.
+     * @param endRestriction   end of the restricted area.
+     * @param log              the position of the log.
+     * @return true if so.
+     */
+    public static boolean isLogInRestriction(final BlockPos startRestriction, final BlockPos endRestriction, final BlockPos log)
+    {
+        return getRestrictionBox(startRestriction, endRestriction).inflate(1, 0, 1).contains(log.getX(), log.getY(), log.getZ());
     }
 
     @NotNull
