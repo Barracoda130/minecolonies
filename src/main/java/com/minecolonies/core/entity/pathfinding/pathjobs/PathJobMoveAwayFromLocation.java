@@ -127,7 +127,7 @@ public class PathJobMoveAwayFromLocation extends AbstractPathJob implements IDes
     public void setPathingOptions(final PathingOptions pathingOptions)
     {
         super.setPathingOptions(pathingOptions);
-        pathingOptions.dropCost = 5;
+        getPathingOptions().dropCost = 5;
     }
 
     @Override

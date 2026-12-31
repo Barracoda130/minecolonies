@@ -46,7 +46,7 @@ public class PathJobWalkRandomEdge extends AbstractPathJob implements ISearchPat
     public void setPathingOptions(final PathingOptions pathingOptions)
     {
         super.setPathingOptions(pathingOptions);
-        pathingOptions.canDrop = false;
+        getPathingOptions().canDrop = false;
     }
 
     @Override
