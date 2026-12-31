@@ -45,6 +45,9 @@ public class ModDataComponents
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PermissionMode>> PERMISSION_MODE =
       savedSynced("perm_mode", PermissionMode.CODEC, PermissionMode.STREAM_CODEC);
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<RoadScepterMode>> ROAD_SCEPTER_MODE =
+      savedSynced("road_scepter_mode", RoadScepterMode.CODEC, RoadScepterMode.STREAM_CODEC);
+
     private static <D> DeferredHolder<DataComponentType<?>, DataComponentType<D>> savedSynced(final String name,
       final Codec<D> codec,
       final StreamCodec<? super RegistryFriendlyByteBuf, D> streamCodec)

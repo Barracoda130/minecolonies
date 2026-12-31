@@ -1,6 +1,7 @@
 package com.minecolonies.core.entity.pathfinding.roads;
 
 import com.ldtteam.structurize.blockentities.interfaces.IBlueprintDataProviderBE;
+import com.ldtteam.structurize.blocks.ModBlocks;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
 import com.ldtteam.structurize.blueprints.v1.BlueprintTagUtils;
 import com.minecolonies.api.colony.workorders.IWorkOrder;
@@ -11,7 +12,9 @@ import com.minecolonies.core.colony.workorders.WorkOrderDecoration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +56,15 @@ public final class BlueprintRoads
             }
 
             final BlockPos location = workOrder.getLocation();
+            final Set<BlockPos> previous = level.getBlockEntity(location) instanceof IBlueprintDataProviderBE anchor
+                ? getTaggedMarks(anchor.getPositionedTags(), location).keySet()
+                : Set.of();
+
+            if (workOrder.getWorkOrderType() == WorkOrderType.REMOVE)
+            {
+                removeMarks(serverLevel, blueprint, location, previous);
+                return;
+            }
 
             final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
             if (workOrder instanceof WorkOrderDecoration && isRoad(workOrder.getStructurePath()))
@@ -61,10 +73,7 @@ public final class BlueprintRoads
             }
             marks.putAll(getTaggedMarks(BlueprintTagUtils.getBlueprintTags(blueprint), location));
 
-            final Set<BlockPos> previous = level.getBlockEntity(location) instanceof IBlueprintDataProviderBE anchor
-                ? getTaggedMarks(anchor.getPositionedTags(), location).keySet()
-                : Set.of();
-            updateMarks(serverLevel, marks, previous, workOrder.getWorkOrderType() == WorkOrderType.REMOVE);
+            updateMarks(serverLevel, marks, previous);
         }
     }
 
@@ -109,23 +118,61 @@ public final class BlueprintRoads
     }
 
     /**
-     * Updates the marks for a placed or removed blueprint.
+     * Updates the marks for a placed blueprint. Marks set manually by a player stay.
      *
      * @param level    the level.
      * @param marks    the marks of the blueprint by world position.
      * @param previous world positions which were tagged before, their marks are removed if they have no new one.
-     * @param remove   whether it got removed.
      */
-    private static void updateMarks(final ServerLevel level, final Map<BlockPos, RoadMarkType> marks, final Set<BlockPos> previous, final boolean remove)
+    private static void updateMarks(final ServerLevel level, final Map<BlockPos, RoadMarkType> marks, final Set<BlockPos> previous)
     {
         final Map<BlockPos, RoadMarkType> changes = new HashMap<>();
         previous.forEach(pos -> changes.put(pos, null));
-        marks.forEach((pos, type) -> changes.put(pos, remove || level.getBlockState(pos).isAir() ? null : type));
+        marks.forEach((pos, type) -> changes.put(pos, level.getBlockState(pos).isAir() ? null : type));
 
         if (!changes.isEmpty())
         {
-            RoadMarks.getOrCreate(level).update(level, changes);
+            RoadMarks.getOrCreate(level).setAutomatic(level, changes);
         }
+    }
+
+    /**
+     * Removes all marks of a removed blueprint, including those set manually by a player.
+     *
+     * @param level     the level.
+     * @param blueprint the blueprint, in the rotation it got placed in.
+     * @param location  the position of its anchor.
+     * @param previous  world positions which were tagged before.
+     */
+    private static void removeMarks(final ServerLevel level, final Blueprint blueprint, final BlockPos location, final Set<BlockPos> previous)
+    {
+        final RoadMarks marks = RoadMarks.get(level);
+        if (marks != null)
+        {
+            final List<BlockPos> positions = getBlockPositions(blueprint, location.subtract(blueprint.getPrimaryBlockOffset()));
+            positions.addAll(previous);
+            marks.remove(positions);
+        }
+    }
+
+    /**
+     * Gets the world positions of everything the blueprint consists of, without air and placeholders.
+     */
+    private static List<BlockPos> getBlockPositions(final Blueprint blueprint, final BlockPos origin)
+    {
+        final List<BlockPos> positions = new ArrayList<>();
+        for (final BlockPos pos : BlockPos.betweenClosed(0, 0, 0, blueprint.getSizeX() - 1, blueprint.getSizeY() - 1, blueprint.getSizeZ() - 1))
+        {
+            final BlockState state = blueprint.getBlockState(pos);
+            if (!state.isAir()
+                && !state.is(ModBlocks.blockSubstitution.get())
+                && !state.is(ModBlocks.blockSolidSubstitution.get())
+                && !state.is(ModBlocks.blockFluidSubstitution.get()))
+            {
+                positions.add(origin.offset(pos));
+            }
+        }
+        return positions;
     }
 
     /**

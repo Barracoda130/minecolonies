@@ -1270,6 +1270,9 @@
     "item": "minecolonies:scepterpermission"
   },
   {
+    "item": "minecolonies:scepterroad"
+  },
+  {
     "checkednbtkeys": [
       "minecraft:food"
     ],
