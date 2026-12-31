@@ -114,6 +114,15 @@ public class ServerConfiguration extends AbstractConfiguration
     public final DoubleValue curbCost;
     public final ConfigValue<List<? extends String>> blueprintRoadWords;
     public final ConfigValue<List<? extends String>> blueprintRoadExcludedWords;
+    public final DoubleValue pathCostRoad;
+    public final DoubleValue pathCostRail;
+    public final DoubleValue pathCostJump;
+    public final DoubleValue pathCostDrop;
+    public final DoubleValue pathCostSwim;
+    public final DoubleValue pathCostEnterWater;
+    public final DoubleValue pathCostDive;
+    public final DoubleValue pathCostDoor;
+    public final DoubleValue pathCostCaveAir;
 
     /*  --------------------------------------------------------------------------------- *
      *  ------------------- ######## Request System Settings ######## ------------------- *
@@ -212,6 +221,15 @@ public class ServerConfiguration extends AbstractConfiguration
         curbCost = defineDouble("curbcost", 2, 1, 10);
         blueprintRoadWords = defineList("blueprintroadwords", () -> "road", stringValidator, "road", "path", "bridge", "/streets/", "/alleys/", "/avenues/");
         blueprintRoadExcludedWords = defineList("blueprintroadexcludedwords", () -> "/rails/", stringValidator, "/rails/", "railroad", "/sewage/", "/walls/");
+        pathCostRoad = defineDouble("pathCostRoad", 1 / 6d, 0.05, 1);
+        pathCostRail = defineDouble("pathCostRail", 1 / 10D, 0.05, 1);
+        pathCostJump = defineDouble("pathCostJump", 2, 0, 64);
+        pathCostDrop = defineDouble("pathCostDrop", 1, 0, 64);
+        pathCostSwim = defineDouble("pathCostSwim", 4, 0, 64);
+        pathCostEnterWater = defineDouble("pathCostEnterWater", 24, 0, 64);
+        pathCostDive = defineDouble("pathCostDive", 4, 0, 64);
+        pathCostDoor = defineDouble("pathCostDoor", 3, 0, 64);
+        pathCostCaveAir = defineDouble("pathCostCaveAir", 3, 0, 64);
 
         swapToCategory("requestSystem");
 
