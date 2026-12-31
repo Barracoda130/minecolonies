@@ -1067,6 +1067,11 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             if (onRails)
             {
                 cost *= pathingOptions.onRailCost;
+                // Costs are not calculated for corner nodes, so the rail is always the state itself
+                if (state.getBlock() instanceof PoweredRailBlock rail && !rail.isActivatorRail() && !state.getValue(PoweredRailBlock.POWERED))
+                {
+                    cost += pathingOptions.unpoweredRailCost;
+                }
             }
         }
 
@@ -1120,7 +1125,8 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             cost += 3;
         }
 
-        if (railsExit)
+        // Detector rails act as stations, leaving the rails there is free
+        if (railsExit && !(cachedBlockLookup.getBlockState(parent.x, parent.y, parent.z).getBlock() instanceof DetectorRailBlock))
         {
             cost += pathingOptions.railsExitCost;
         }

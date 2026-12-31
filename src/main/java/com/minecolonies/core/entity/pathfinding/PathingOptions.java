@@ -53,6 +53,12 @@ public class PathingOptions
     public double railsExitCost = 4;
 
     /**
+     * Additional cost of a powered rail without power, those slow down minecarts.
+     * Only a moderate penalty, as rails may get powered by a passing minecart.
+     */
+    public double unpoweredRailCost = 5;
+
+    /**
      * Additional cost of swimming - base 1.
      */
     public double swimCost = 4D;
@@ -474,6 +480,7 @@ public class PathingOptions
         onPathCost = pathingOptions.onPathCost;
         onRailCost = pathingOptions.onRailCost;
         railsExitCost = pathingOptions.railsExitCost;
+        unpoweredRailCost = pathingOptions.unpoweredRailCost;
         swimCost = pathingOptions.swimCost;
         caveAirCost = pathingOptions.caveAirCost;
         swimCostEnter = pathingOptions.swimCostEnter;
