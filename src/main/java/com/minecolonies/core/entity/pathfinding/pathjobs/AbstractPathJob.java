@@ -14,6 +14,7 @@ import com.minecolonies.api.util.ShapeUtil;
 import com.minecolonies.api.util.constant.ColonyConstants;
 import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.blocks.BlockDecorationController;
+import com.minecolonies.core.blocks.MinecoloniesFarmland;
 import com.minecolonies.core.entity.pathfinding.*;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarkType;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -1082,7 +1084,9 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
 
         if (!isDiving)
         {
-            if (dY != 0 && !(ladder && parent.isLadder()) && !(Math.abs(dY) == 1 && below.is(BlockTags.STAIRS)))
+            // At least one block for any change in Y, except for half block steps using slabs
+            final double heightDiff = dY == 0 ? 0 : getHeightDifference(parent, dY, isSwimming, ladder, below);
+            if (Math.abs(heightDiff) >= 1 && !(ladder && parent.isLadder()) && !(Math.abs(dY) == 1 && below.is(BlockTags.STAIRS)))
             {
                 if (dY > 0)
                 {
@@ -1090,7 +1094,8 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
                 }
                 else if (pathingOptions.dropCost != 0)
                 {
-                    cost += pathingOptions.dropCost * Math.abs(dY * dY * dY);
+                    final double dropHeight = Math.max(-dY, -heightDiff);
+                    cost += pathingOptions.dropCost * dropHeight * dropHeight * dropHeight;
                 }
 
                 if (-dY > SAFE_DROP_HEIGHT)
@@ -1125,6 +1130,19 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             cost += 3;
         }
 
+        if (!isSwimming && !ladder)
+        {
+            if (pathingOptions.leavesCost > 0 && below.getBlock() instanceof LeavesBlock)
+            {
+                cost += pathingOptions.leavesCost;
+            }
+
+            if (dY != 0 && pathingOptions.farmlandCost > 0 && mayTrampleFarmland(parent, dY, below))
+            {
+                cost += pathingOptions.farmlandCost;
+            }
+        }
+
         // Detector rails act as stations, leaving the rails there is free
         if (railsExit && !(cachedBlockLookup.getBlockState(parent.x, parent.y, parent.z).getBlock() instanceof DetectorRailBlock))
         {
@@ -1153,6 +1171,73 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         }
 
         return cost;
+    }
+
+    /**
+     * Gets the height difference between standing on the parent and on the new position, taking bottom slabs into account if enabled
+     *
+     * @param parent     node we are coming from
+     * @param dY         node height difference
+     * @param isSwimming if the new position is swimming
+     * @param ladder     if the new position is a ladder
+     * @param below      block below the new position
+     * @return height difference, at least half a block for any dY other than 0
+     */
+    private double getHeightDifference(final MNode parent, final int dY, final boolean isSwimming, final boolean ladder, final BlockState below)
+    {
+        if (!pathingOptions.useSlabHeight || isSwimming || ladder || parent.isSwimming() || parent.isLadder())
+        {
+            return dY;
+        }
+
+        double heightDiff = dY;
+        if (isBottomSlab(below))
+        {
+            heightDiff -= HALF_A_BLOCK;
+        }
+        if (isBottomSlab(cachedBlockLookup.getBlockState(parent.x, parent.y - 1, parent.z)))
+        {
+            heightDiff += HALF_A_BLOCK;
+        }
+
+        return heightDiff;
+    }
+
+    /**
+     * Checks if the block is a slab in the lower half of its position
+     *
+     * @param state block to check
+     * @return true if so
+     */
+    private static boolean isBottomSlab(final BlockState state)
+    {
+        return state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM;
+    }
+
+    /**
+     * Checks if a height change lands on farmland, or jumps up from it. Half block steps by stairs or slabs are fine.
+     *
+     * @param parent node we are coming from
+     * @param dY     node height difference, not 0
+     * @param below  block below the new position
+     * @return true if farmland may get trampled
+     */
+    private boolean mayTrampleFarmland(final MNode parent, final int dY, final BlockState below)
+    {
+        if (parent.isSwimming() || parent.isLadder())
+        {
+            return false;
+        }
+
+        final BlockState parentBelow = cachedBlockLookup.getBlockState(parent.x, parent.y - 1, parent.z);
+        final BlockState lower = dY < 0 ? below : parentBelow;
+        if (!(lower.getBlock() instanceof FarmBlock || lower.getBlock() instanceof MinecoloniesFarmland))
+        {
+            return false;
+        }
+
+        final BlockState upper = dY < 0 ? parentBelow : below;
+        return Math.abs(dY) > 1 || !(upper.is(BlockTags.STAIRS) || isBottomSlab(upper));
     }
 
     /**

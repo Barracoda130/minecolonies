@@ -73,6 +73,16 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
      */
     private static final double CITIZEN_SWIM_BONUS = 2.0;
 
+    /**
+     * Additional pathing cost for dropping onto farmland or jumping up from it, worth a detour of a few blocks
+     */
+    private static final double CITIZEN_FARMLAND_COST = 8;
+
+    /**
+     * Additional pathing cost for each step on top of leaves
+     */
+    private static final double CITIZEN_LEAVES_COST = 3;
+
     public static final EntityDataAccessor<Integer>  DATA_LEVEL           = SynchedEntityData.defineId(AbstractEntityCitizen.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer>  DATA_TEXTURE         = SynchedEntityData.defineId(AbstractEntityCitizen.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer>  DATA_IS_FEMALE       = SynchedEntityData.defineId(AbstractEntityCitizen.class, EntityDataSerializers.INT);
@@ -355,6 +365,7 @@ public abstract class AbstractEntityCitizen extends AbstractCivilianEntity imple
             this.pathNavigate.setSwimSpeedFactor(CITIZEN_SWIM_BONUS);
             this.pathNavigate.getPathingOptions().withDropLimit(MinecoloniesAPIProxy.getInstance().getConfig().getServer().citizenMaxDropHeight.get(), CITIZEN_DROP_DAMAGE_COST);
             this.pathNavigate.getPathingOptions().setEnterDoors(true);
+            this.pathNavigate.getPathingOptions().withTerrainCosts(CITIZEN_FARMLAND_COST, CITIZEN_LEAVES_COST, true);
             this.pathNavigate.getPathingOptions().setCanOpenDoors(true);
             this.pathNavigate.setStuckHandler(PathingStuckHandler.createStuckHandler()
                 .withTeleportOnFullStuck()

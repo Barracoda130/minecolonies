@@ -99,6 +99,21 @@ public class PathingOptions
     public double badDirectionCost = 5;
 
     /**
+     * Additional cost of dropping onto farmland or jumping up from it, as both may trample it.
+     */
+    public double farmlandCost = 0D;
+
+    /**
+     * Additional cost of walking on top of leaves.
+     */
+    public double leavesCost = 0D;
+
+    /**
+     * Whether the real standing height on bottom slabs is used for jumping and dropping costs, instead of counting them as full blocks.
+     */
+    public boolean useSlabHeight = false;
+
+    /**
      * Factor multiplied to the small random base cost of values, increases this increases the paths randomness/volatilty. Set to 0 to disable rng.
      */
     public double randomnessFactor = 0.1;
@@ -412,6 +427,22 @@ public class PathingOptions
     }
 
     /**
+     * Sets the costs depending on the terrain which is walked on
+     *
+     * @param farmlandCost  additional cost of dropping onto farmland or jumping up from it
+     * @param leavesCost    additional cost of walking on top of leaves
+     * @param useSlabHeight whether to use the real standing height on bottom slabs
+     * @return this
+     */
+    public PathingOptions withTerrainCosts(final double farmlandCost, final double leavesCost, final boolean useSlabHeight)
+    {
+        this.farmlandCost = farmlandCost;
+        this.leavesCost = leavesCost;
+        this.useSlabHeight = useSlabHeight;
+        return this;
+    }
+
+    /**
      * Sets swimming ability
      *
      * @param canswim whether swimming is allowed
@@ -487,6 +518,9 @@ public class PathingOptions
         traverseToggleAbleCost = pathingOptions.traverseToggleAbleCost;
         nonLadderClimbableCost = pathingOptions.nonLadderClimbableCost;
         divingCost = pathingOptions.divingCost;
+        farmlandCost = pathingOptions.farmlandCost;
+        leavesCost = pathingOptions.leavesCost;
+        useSlabHeight = pathingOptions.useSlabHeight;
 
         canUseRails = pathingOptions.canUseRails;
         canSwim = pathingOptions.canSwim;
