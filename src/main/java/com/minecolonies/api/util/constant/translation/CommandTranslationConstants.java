@@ -152,4 +152,6 @@ public class CommandTranslationConstants
     public static final String COMMAND_WHO_AM_I_NO_COLONY                    = "com.minecolonies.command.whoami.nocolony";
     @NonNls
     public static final String COMMAND_WHO_AM_I_HAS_COLONY                   = "com.minecolonies.command.whoami.hascolony";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_SUCCESS                     = "com.minecolonies.command.pathtest.success";
 }

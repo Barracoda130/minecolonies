@@ -40,6 +40,7 @@ public class WorldEventContext extends WorldRenderMacros
             ColonyPatrolPointRenderer.render(this);
             GuardTowerRallyBannerRenderer.render(this);
             PathfindingDebugRenderer.render(this);
+            PathTestRenderer.render(this);
             ColonyBlueprintRenderer.renderBoxes(this);
             ItemOverlayBoxesRenderer.render(this);
             HighlightManager.render(this);
