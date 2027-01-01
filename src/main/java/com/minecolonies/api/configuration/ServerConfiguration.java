@@ -220,7 +220,7 @@ public class ServerConfiguration extends AbstractConfiguration
         citizenMaxDropHeight = defineInteger("citizenmaxdropheight", 9, 1, 9);
         blueprintRoads = defineBoolean("blueprintroads", true);
         curbCost = defineDouble("curbcost", 2, 1, 10);
-        blueprintRoadWords = defineList("blueprintroadwords", () -> "road", stringValidator, "road", "path", "bridge", "/streets/", "/alleys/", "/avenues/");
+        blueprintRoadWords = defineList("blueprintroadwords", () -> "road", stringValidator, "road", "path", "bridge", "/street/", "/streets/", "/alley/", "/alleys/", "/avenue/", "/avenues/", "/avenue_", "/avenueodd", "/boulevard/", "/boulevards/");
         blueprintRoadExcludedWords = defineList("blueprintroadexcludedwords", () -> "/rails/", stringValidator, "/rails/", "railroad", "/sewage/", "/walls/");
         pathCostRoad = defineDouble("pathCostRoad", 1 / 6d, 0.05, 1);
         pathCostRail = defineDouble("pathCostRail", 1 / 10D, 0.05, 1);
