@@ -31,3 +31,9 @@ Changed behaviour sends a run down another path, so one seed says little: compar
 - Creating a file named `PAUSE` in that folder stops further runs from starting.
 - Do not rebuild a checkout while it is being tested. The game loads classes as it goes, so the run would crash or mix versions.
 - `items_delivered` counts items, not trips, and depends on how much buildings happen to order at once.
+
+### Looking closer at roads
+
+- `speed.csv` shows the walking speed by time since stepping on or off a road.
+- `--jvm=-Dsim.routes=true` searches every trip of 16+ blocks again with other settings and writes `routes.csv`. It does not change the run. Needs a version with the `searchHarderForRoads` option.
+- `--jvm=-Dsim.exactRoadSpeed=true` updates the road speed of citizens every tick. This does change the run.

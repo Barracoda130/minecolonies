@@ -3,6 +3,7 @@ package simharness;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
+import com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate;
 import com.minecolonies.core.util.WorkerUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,6 +36,17 @@ final class Movement
     /** Horizontal blocks in one tick that no citizen can walk. */
     private static final double TELEPORT = 1.5;
 
+    /** Upper limits in ticks since stepping on or off a road, for the speed table. */
+    private static final int[] SINCE = {5, 10, 20, 40, Integer.MAX_VALUE};
+
+    /** Blocks and ticks walked per time since stepping on (1) or off (0) a road. */
+    private final double[][] speedBlocks = new double[2][SINCE.length];
+    private final long[][] speedTicks = new long[2][SINCE.length];
+
+    /** Sets the road speed of citizens every tick, instead of whenever the mod checks for it. */
+    private final boolean exactRoadSpeed = Boolean.getBoolean("sim.exactRoadSpeed");
+    private final RouteCheck routes;
+
     private final PrintWriter events;
     private final PrintWriter legs;
     private final java.nio.file.Path out;
@@ -55,6 +67,8 @@ final class Movement
         private int longestStill;
 
         private Map<String, Integer> carried;
+        private boolean onRoad;
+        private int sinceChange;
 
         private double walked, road, farmland, leaves;
         private long walkTicks, roadTicks, pathTicks, stillTicks;
@@ -67,6 +81,7 @@ final class Movement
         events.println("tick,type,citizen,job,x,y,z,value,detail");
         legs = new PrintWriter(Files.newBufferedWriter(out.resolve("legs.csv")));
         legs.println("startTick,citizen,job,ticks,straight,walked,missedBy,longestStill");
+        routes = Boolean.getBoolean("sim.routes") ? new RouteCheck(out) : null;
         NeoForge.EVENT_BUS.addListener(this::onDamage);
         NeoForge.EVENT_BUS.addListener(this::onDeath);
         NeoForge.EVENT_BUS.addListener(this::onTrample);
@@ -209,6 +224,10 @@ final class Movement
                 w.legTick = SimHooks.ticks;
                 w.legWalked = 0;
                 w.still = w.longestStill = 0;
+                if (routes != null)
+                {
+                    routes.check(data, entity, path);
+                }
             }
         }
 
@@ -232,6 +251,16 @@ final class Movement
             final BlockState ground = entity.level().getBlockState(BlockPos.containing(pos.x, pos.y - 0.2, pos.z));
             w.walked += moved;
             w.walkTicks++;
+            final boolean road = WorkerUtil.isPathBlock(ground.getBlock());
+            w.sinceChange = road == w.onRoad ? w.sinceChange + 1 : 0;
+            w.onRoad = road;
+            int bucket = 0;
+            while (w.sinceChange >= SINCE[bucket])
+            {
+                bucket++;
+            }
+            speedBlocks[road ? 1 : 0][bucket] += moved;
+            speedTicks[road ? 1 : 0][bucket]++;
             if (WorkerUtil.isPathBlock(ground.getBlock()))
             {
                 w.road += moved;
@@ -247,6 +276,12 @@ final class Movement
             }
         }
         w.last = pos;
+
+        if (exactRoadSpeed && entity.getNavigation() instanceof MinecoloniesAdvancedPathNavigate navigation)
+        {
+            findField(navigation, "isOnPathBlock").set(navigation, WorkerUtil.isPathBlock(entity.level().getBlockState(BlockPos.containing(pos.x, pos.y - 0.2, pos.z)).getBlock()));
+            navigation.getSpeedFactor();
+        }
     }
 
     private void endLeg(final ICitizenData data, final Walker w)
@@ -267,7 +302,12 @@ final class Movement
         return handler == null ? 0 : (Integer) field(handler, "stuckLevel");
     }
 
-    private static Object field(final Object owner, final String name) throws ReflectiveOperationException
+    static Object field(final Object owner, final String name) throws ReflectiveOperationException
+    {
+        return findField(owner, name).get(owner);
+    }
+
+    static Field findField(final Object owner, final String name) throws ReflectiveOperationException
     {
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass())
         {
@@ -276,7 +316,7 @@ final class Movement
                 if (field.getName().equals(name))
                 {
                     field.setAccessible(true);
-                    return field.get(owner);
+                    return field;
                 }
             }
         }
@@ -287,6 +327,22 @@ final class Movement
     {
         events.close();
         legs.close();
+        if (routes != null)
+        {
+            routes.close();
+        }
+        try (PrintWriter speed = new PrintWriter(Files.newBufferedWriter(out.resolve("speed.csv"))))
+        {
+            speed.println("road,ticksSinceChangeBelow,blocks,ticks,blocksPerSecond");
+            for (int road = 0; road < 2; road++)
+            {
+                for (int i = 0; i < SINCE.length; i++)
+                {
+                    speed.println(road + "," + (SINCE[i] == Integer.MAX_VALUE ? "any" : SINCE[i]) + "," + number(speedBlocks[road][i]) + "," + speedTicks[road][i] + ","
+                        + number(20 * speedBlocks[road][i] / Math.max(1, speedTicks[road][i])));
+                }
+            }
+        }
         try (PrintWriter totals = new PrintWriter(Files.newBufferedWriter(out.resolve("movement.csv"))))
         {
             totals.println("citizen,job,walked,road,farmland,leaves,walkTicks,roadTicks,pathTicks,stillTicks");
