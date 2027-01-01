@@ -16,6 +16,8 @@ import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.blocks.BlockDecorationController;
 import com.minecolonies.core.entity.pathfinding.*;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
+import com.minecolonies.core.entity.pathfinding.roads.RoadClassifier;
+import com.minecolonies.core.entity.pathfinding.roads.RoadLanes;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarkType;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import com.minecolonies.core.entity.pathfinding.world.CachingBlockLookup;
@@ -159,6 +161,11 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
      */
     @Nullable
     private final RoadMarks roadMarks;
+
+    /**
+     * Height of the position the mark of the last {@link #getRoadMark} call was looked up at
+     */
+    private int roadMarkY;
 
     /**
      * Additional cost of walking on the curb of a road
@@ -875,7 +882,8 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         }
 
         final boolean swimStart = isSwimming && !node.isSwimming();
-        final RoadMarkType roadMark = roadMarks == null ? null : roadMarks.getMark(nextX, nextY - 1, nextZ, belowState.getBlock());
+        final RoadMarkType roadMark = getRoadMark(nextX, nextY - 1, nextZ, belowState);
+        final int markY = roadMarkY;
         final boolean onRoad = roadMark == null ? WorkerUtil.isPathBlock(belowState.getBlock()) : roadMark == RoadMarkType.ROAD;
         final boolean onRails = pathingOptions.canUseRails() && (corner ? belowState : state).getBlock() instanceof BaseRailBlock;
         final boolean railsExit = !onRails && node != null && node.isOnRails();
@@ -901,6 +909,10 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             if (roadMark == RoadMarkType.CURB && !isSwimming)
             {
                 nextCost += additionalCurbCost;
+            }
+            else if (roadMark == RoadMarkType.ROAD && !isSwimming)
+            {
+                nextCost += computeRoadCentreCost(costFrom, nextX, markY, nextZ);
             }
             nextCost += computeTurnPenalty(costFrom, nextX, nextZ, pathingOptions.getTurnPenalty());
             nextCost = modifyCost(nextCost, costFrom, swimStart, isSwimming, nextX, nextY, nextZ, state, belowState);
@@ -1072,7 +1084,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
 
         if (!isDiving)
         {
-            if (dY != 0 && !(ladder && parent.isLadder()) && !(Math.abs(dY) == 1 && below.is(BlockTags.STAIRS)))
+            if (dY != 0 && !(ladder && parent.isLadder()) && !(Math.abs(dY) == 1 && below.is(BlockTags.STAIRS)) && !isLevelRoadStep(parent, ladder, below, x, y, z))
             {
                 if (dY > 0)
                 {
@@ -1088,12 +1100,18 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         if (dX != 0 || dZ != 0)
         {
             // Entering the next block from the wrong direction
-            cost += getFacingCost(state, dX, dZ);
-            cost += getFacingCost(below, dX, dZ);
+            double facingCost = getFacingCost(state, dX, dZ);
+            facingCost += getFacingCost(below, dX, dZ);
 
             // Leaving the old block in the wrong direction
-            cost += getFacingCost(cachedBlockLookup.getBlockState(parent.x, parent.y, parent.z), dX, dZ);
-            cost += getFacingCost(cachedBlockLookup.getBlockState(parent.x, parent.y - 1, parent.z), dX, dZ);
+            facingCost += getFacingCost(cachedBlockLookup.getBlockState(parent.x, parent.y, parent.z), dX, dZ);
+            facingCost += getFacingCost(cachedBlockLookup.getBlockState(parent.x, parent.y - 1, parent.z), dX, dZ);
+
+            // Roads often use stairs and panels as flat decoration
+            if (facingCost > 0 && !isLevelRoadStep(parent, ladder, below, x, y, z))
+            {
+                cost += facingCost;
+            }
         }
 
         if (state.hasProperty(BlockStateProperties.OPEN) && !(state.getBlock() instanceof PanelBlock))
@@ -1137,6 +1155,116 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         }
 
         return cost;
+    }
+
+    /**
+     * Gets the road mark of a surface, which is the one of the block below if the surface is only a thin cover like a panel or carpet.
+     *
+     * @param state block at the position
+     * @return the mark or null if there is none
+     */
+    @Nullable
+    private RoadMarkType getRoadMark(final int x, final int y, final int z, final BlockState state)
+    {
+        if (roadMarks == null)
+        {
+            return null;
+        }
+
+        roadMarkY = y;
+        final RoadMarkType mark = roadMarks.getMark(x, y, z, state.getBlock());
+        if (mark != null || state.isAir())
+        {
+            return mark;
+        }
+
+        final double height = ShapeUtil.max(state.getCollisionShape(world, tempWorldPos.set(x, y, z)), Direction.Axis.Y);
+        if (height <= 0 || height >= RoadClassifier.MIN_SURFACE_HEIGHT)
+        {
+            return null;
+        }
+        roadMarkY = y - 1;
+        return roadMarks.getMark(x, y - 1, z, cachedBlockLookup.getBlockState(x, y - 1, z).getBlock());
+    }
+
+    /**
+     * Additional cost of a step along a marked road, depending on how far it is from the preferred position just right of the middle. Never makes a road more expensive than normal
+     * ground.
+     *
+     * @param from  node we are coming from
+     * @param markY height of the road mark which is stepped onto
+     * @return the additional cost
+     */
+    private double computeRoadCentreCost(@NotNull final MNode from, final int x, final int markY, final int z)
+    {
+        if (roadMarks == null || pathingOptions.roadCentreCost <= 0)
+        {
+            return 0;
+        }
+
+        final int lane = roadMarks.getLane(x, markY, z);
+        final int dX = x - from.x;
+        final int dZ = z - from.z;
+        final int width = RoadLanes.getWidth(lane, dX, dZ);
+        if (width == 0)
+        {
+            return 0;
+        }
+
+        final double cost = pathingOptions.roadCentreCost * pathingOptions.onPathCost * RoadLanes.getAvoidance(width, RoadLanes.getOffset(lane, dX, dZ));
+        return Math.max(0, Math.min(cost, 1 - pathingOptions.onPathCost));
+    }
+
+    /**
+     * Checks if a step onto, along or off a marked road stays at about the same height. Nodes are full blocks, so the actual height of the surfaces is compared.
+     *
+     * @param parent node we are coming from
+     * @param ladder if the new position is a ladder
+     * @param below  block below the new position
+     * @return true if so
+     */
+    private boolean isLevelRoadStep(final MNode parent, final boolean ladder, final BlockState below, final int x, final int y, final int z)
+    {
+        if (roadMarks == null || ladder || parent.isLadder())
+        {
+            return false;
+        }
+
+        final BlockState parentBelow = cachedBlockLookup.getBlockState(parent.x, parent.y - 1, parent.z);
+        if (getRoadMark(x, y - 1, z, below) != RoadMarkType.ROAD && getRoadMark(parent.x, parent.y - 1, parent.z, parentBelow) != RoadMarkType.ROAD)
+        {
+            return false;
+        }
+
+        // Stairs which are actually used to go up should still be walked in their direction
+        if (isStep(below, x, y - 1, z) || isStep(parentBelow, parent.x, parent.y - 1, parent.z))
+        {
+            return false;
+        }
+
+        final double height = y + ShapeUtil.max(below.getCollisionShape(world, tempWorldPos.set(x, y - 1, z)), Direction.Axis.Y);
+        final double parentHeight = parent.y + ShapeUtil.max(parentBelow.getCollisionShape(world, tempWorldPos.set(parent.x, parent.y - 1, parent.z)), Direction.Axis.Y);
+        return Math.abs(height - parentHeight) < HALF_A_BLOCK;
+    }
+
+    /**
+     * Checks if a block is a stair with lower ground in front of it, unlike those used as flat decoration.
+     *
+     * @param state block at the position
+     * @return true if so
+     */
+    private boolean isStep(final BlockState state, final int x, final int y, final int z)
+    {
+        if (!(state.getBlock() instanceof StairBlock) || state.getValue(StairBlock.HALF) != Half.BOTTOM)
+        {
+            return false;
+        }
+
+        final Direction facing = state.getValue(StairBlock.FACING);
+        final int frontX = x - facing.getStepX();
+        final int frontZ = z - facing.getStepZ();
+        final BlockState front = cachedBlockLookup.getBlockState(frontX, y, frontZ);
+        return ShapeUtil.max(front.getCollisionShape(world, tempWorldPos.set(frontX, y, frontZ)), Direction.Axis.Y) <= HALF_A_BLOCK;
     }
 
     /**

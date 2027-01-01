@@ -258,6 +258,8 @@
   "minecolonies.config.blueprintroads.comment": "Whether citizens treat all roads built from blueprints as paths, regardless of the blocks used, and avoid walking along their curbs. Applies to roads built or repaired while enabled.",
   "minecolonies.config.curbcost": "Curb Cost",
   "minecolonies.config.curbcost.comment": "How much citizens avoid walking on the curbs of blueprint roads, compared to normal ground which is 1.",
+  "minecolonies.config.roadcentrecost": "Road Centre Cost",
+  "minecolonies.config.roadcentrecost.comment": "How much citizens prefer to keep just right of the middle of marked roads. At 1 the worst side of a road costs double, 0 disables it.",
   "minecolonies.config.blueprintroadwords": "Blueprint Road Words",
   "minecolonies.config.blueprintroadwords.comment": "Decoration blueprints with any of these in their path within the style pack are roads. Use slashes to match whole folders.",
   "minecolonies.config.blueprintroadexcludedwords": "Blueprint Road Excluded Words",

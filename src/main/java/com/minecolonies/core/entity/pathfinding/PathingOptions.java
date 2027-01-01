@@ -33,6 +33,11 @@ public class PathingOptions
     public double onPathCost = 1 / 6d;
 
     /**
+     * How strongly to keep right of the middle of marked roads, as a factor of the path cost added at their edges. 0 disables it.
+     */
+    public double roadCentreCost = 0D;
+
+    /**
      * Cost improvement of paths - base 1.
      */
     public double onRailCost = 1 / 10D;
@@ -468,5 +473,6 @@ public class PathingOptions
         walkUnderWater = pathingOptions.walkUnderWater;
         canDrop = pathingOptions.canDrop;
         turnPenalty = pathingOptions.turnPenalty;
+        roadCentreCost = pathingOptions.roadCentreCost;
     }
 }
