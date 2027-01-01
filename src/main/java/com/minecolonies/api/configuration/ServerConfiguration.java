@@ -206,7 +206,7 @@ public class ServerConfiguration extends AbstractConfiguration
         minimumRailsToPath = defineInteger("minimumrailstopath", 8, 5, 100);
         blueprintRoads = defineBoolean("blueprintroads", true);
         curbCost = defineDouble("curbcost", 2, 1, 10);
-        blueprintRoadWords = defineList("blueprintroadwords", () -> "road", stringValidator, "road", "path", "bridge", "/streets/", "/alleys/", "/avenues/");
+        blueprintRoadWords = defineList("blueprintroadwords", () -> "road", stringValidator, "road", "path", "bridge", "/street/", "/streets/", "/alley/", "/alleys/", "/avenue/", "/avenues/", "/avenue_", "/avenueodd", "/boulevard/", "/boulevards/");
         blueprintRoadExcludedWords = defineList("blueprintroadexcludedwords", () -> "/rails/", stringValidator, "/rails/", "railroad", "/sewage/", "/walls/");
 
         swapToCategory("requestSystem");
