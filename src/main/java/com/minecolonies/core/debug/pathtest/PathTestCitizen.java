@@ -13,6 +13,9 @@ import com.minecolonies.core.entity.citizen.citizenhandlers.CitizenColonyHandler
 import com.minecolonies.core.entity.pathfinding.navigation.EntityNavigationUtils;
 import com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
+import com.minecolonies.core.entity.pathfinding.roads.RoadClassifier;
+import com.minecolonies.core.entity.pathfinding.roads.RoadLanes;
+import com.minecolonies.core.entity.pathfinding.roads.RoadMarkType;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import com.minecolonies.core.util.AttributeModifierUtils;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
@@ -96,6 +100,9 @@ public class PathTestCitizen extends EntityCitizen
     private double walkedDistance    = 0;
     private double roadDistance      = 0;
     private double railDistance      = 0;
+    private double laneDistance      = 0;
+    private double centreSum         = 0;
+    private double rightSum          = 0;
     private int    searches          = 0;
     private int    failedSearches    = 0;
     private int    searchedNodes     = 0;
@@ -237,6 +244,53 @@ public class PathTestCitizen extends EntityCitizen
         {
             roadDistance += distance;
         }
+        measureLane(ground, moved, distance);
+    }
+
+    /**
+     * Measures how far from the middle of a marked road the last tick was walked, if along one with a lane.
+     */
+    private void measureLane(final BlockPos ground, final Vec3 moved, final double distance)
+    {
+        final RoadMarks marks = RoadMarks.get(level());
+        if (marks == null)
+        {
+            return;
+        }
+
+        BlockPos pos = ground;
+        final BlockState state = level().getBlockState(pos);
+        RoadMarkType mark = marks.getMark(pos.getX(), pos.getY(), pos.getZ(), state.getBlock());
+        if (mark == null && !state.isAir())
+        {
+            // The road may be below a thin cover, like a carpet
+            final VoxelShape shape = state.getCollisionShape(level(), pos);
+            if (!shape.isEmpty() && shape.max(Direction.Axis.Y) < RoadClassifier.MIN_SURFACE_HEIGHT)
+            {
+                pos = pos.below();
+                mark = marks.getMark(pos.getX(), pos.getY(), pos.getZ(), level().getBlockState(pos).getBlock());
+            }
+        }
+
+        if (mark != RoadMarkType.ROAD)
+        {
+            return;
+        }
+
+        // A single tick moves less than a block, so only its main direction is used as the step
+        final boolean alongX = Math.abs(moved.x) > Math.abs(moved.z);
+        final int dX = alongX ? (int) Math.signum(moved.x) : 0;
+        final int dZ = alongX ? 0 : (int) Math.signum(moved.z);
+        final int lane = marks.getLane(pos.getX(), pos.getY(), pos.getZ());
+        if (RoadLanes.getWidth(lane, dX, dZ) == 0)
+        {
+            return;
+        }
+
+        final double offset = RoadLanes.getOffset(lane, dX, dZ);
+        laneDistance += distance;
+        centreSum += Math.abs(offset) * distance;
+        rightSum += offset * distance;
     }
 
     private void measurePathing()
@@ -377,6 +431,30 @@ public class PathTestCitizen extends EntityCitizen
     public double getRailDistance()
     {
         return railDistance;
+    }
+
+    /**
+     * @return the distance walked along roads with a lane, which is what the sums below are over.
+     */
+    public double getLaneDistance()
+    {
+        return laneDistance;
+    }
+
+    /**
+     * @return the sum of the distances from the middle of the road, weighted by the distance walked.
+     */
+    public double getCentreSum()
+    {
+        return centreSum;
+    }
+
+    /**
+     * @return like {@link #getCentreSum()}, but negative when left of the middle.
+     */
+    public double getRightSum()
+    {
+        return rightSum;
     }
 
     public int getSearches()
