@@ -32,7 +32,7 @@ public final class RoadClassifier
     /**
      * Min height of a collision shape to stand on, anything lower can be walked through
      */
-    private static final double MIN_SURFACE_HEIGHT = 0.4;
+    public static final double MIN_SURFACE_HEIGHT = 0.4;
 
     /**
      * Min horizontal size of a collision shape to stand on
