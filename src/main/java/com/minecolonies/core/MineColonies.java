@@ -43,6 +43,7 @@ import com.minecolonies.core.debug.messages.DebugEnablePathfindingMessage;
 import com.minecolonies.core.debug.messages.DebugOutputMessage;
 import com.minecolonies.core.debug.messages.PathTestsMessage;
 import com.minecolonies.core.debug.messages.QueryCitizenAIHistoryMessage;
+import com.minecolonies.core.debug.pathtest.PathTestRun;
 import com.minecolonies.core.debug.pathtest.PathTestTool;
 import com.minecolonies.core.entity.mobs.EntityMercenary;
 import com.minecolonies.core.event.*;
@@ -157,6 +158,7 @@ public class MineColonies
         forgeBus.register(EventHandler.class);
         forgeBus.register(FMLEventHandler.class);
         forgeBus.register(PathTestTool.class);
+        forgeBus.register(PathTestRun.class);
         forgeBus.register(DataPackSyncEventHandler.ServerEvents.class);
         if (dist.isClient())
         {
