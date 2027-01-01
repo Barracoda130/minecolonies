@@ -128,6 +128,11 @@ public class WindowPermissionsPage extends AbstractWindowTownHall
         registerButton(BUTTON_ADD_BLOCK, this::addBlock);
         registerButton(BUTTON_REMOVE_BLOCK, this::removeBlock);
         registerButton(BUTTON_BLOCK_TOOL, this::giveBlockTool);
+        registerButton(BUTTON_ROAD_TOOL, this::giveRoadTool);
+        PaneBuilders.tooltipBuilder()
+          .hoverPane(findPaneOfTypeByID(BUTTON_ROAD_TOOL, Button.class))
+          .append(Component.translatable("item.minecolonies.scepterroad"))
+          .build();
         registerButton(BUTTON_ADD_RANK, this::addRank);
         registerButton(TOWNHALL_RANK_BUTTON, this::onRankButtonClicked);
         registerButton(BUTTON_REMOVE_RANK, this::onRemoveRankButtonClicked);
@@ -302,6 +307,8 @@ public class WindowPermissionsPage extends AbstractWindowTownHall
         fillPermissionList();
 
         LocalPlayer player = Minecraft.getInstance().player;
+
+        findPaneOfTypeByID(BUTTON_ROAD_TOOL, Button.class).setEnabled(buildingView.getColony().getPermissions().hasPermission(player, Action.MANAGE_HUTS));
 
         final Button addPlayerButton = findPaneOfTypeByID(BUTTON_ADD_PLAYER, Button.class);
         final TextField playerNameField = findPaneOfTypeByID(INPUT_ADDPLAYER_NAME, TextField.class);
@@ -479,6 +486,14 @@ public class WindowPermissionsPage extends AbstractWindowTownHall
     private void giveBlockTool(final Button button)
     {
         new GiveToolMessage(buildingView, ModItems.permTool).sendToServer();
+    }
+
+    /**
+     * Gives the player a Road Scepter.
+     */
+    private void giveRoadTool(final Button button)
+    {
+        new GiveToolMessage(buildingView, ModItems.scepterRoad).sendToServer();
     }
 
     /**

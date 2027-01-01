@@ -371,6 +371,7 @@ public class MineColonies
         ColonyDeleteOwnMessage.TYPE.register(registry);
         ColonyViewRemoveMessage.TYPE.register(registry);
         GiveToolMessage.TYPE.register(registry);
+        RoadMarkOverlayMessage.TYPE.register(registry);
         GetColonyInfoMessage.TYPE.register(registry);
         MarkStoryReadOnItem.TYPE.register(registry);
         PickUpTownhallMessage.TYPE.register(registry);

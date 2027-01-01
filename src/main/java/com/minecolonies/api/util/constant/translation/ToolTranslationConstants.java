@@ -123,4 +123,41 @@ public class ToolTranslationConstants
     public static final String TOOL_PERMISSION_SCEPTER_MODE_LOCATION   = "com.minecolonies.coremod.item.permissionscepter.mode.location";
     @NonNls
     public static final String TOOL_PERMISSION_SCEPTER_PERMISSION_DENY = "com.minecolonies.coremod.item.permissionscepter.permission.deny";
+
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_MODE             = "item.minecolonies.scepterroad.mode";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_SELECTION        = "item.minecolonies.scepterroad.selection";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_MODE_ROAD        = "item.minecolonies.scepterroad.mode.road";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_MODE_CURB        = "item.minecolonies.scepterroad.mode.curb";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_MODE_UNMARKED    = "item.minecolonies.scepterroad.mode.unmarked";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_SELECTION_SINGLE = "item.minecolonies.scepterroad.selection.single";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_SELECTION_AREA   = "item.minecolonies.scepterroad.selection.area";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CONTROLS_AIR     = "item.minecolonies.scepterroad.controls.air";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CONTROLS_SINGLE  = "item.minecolonies.scepterroad.controls.single";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CONTROLS_AREA    = "item.minecolonies.scepterroad.controls.area";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CORNER_A         = "item.minecolonies.scepterroad.corner.left";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CORNER_B         = "item.minecolonies.scepterroad.corner.right";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_CHANGED          = "item.minecolonies.scepterroad.changed";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_SKIPPED          = "item.minecolonies.scepterroad.skipped";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_NOT_WALKABLE     = "item.minecolonies.scepterroad.notwalkable";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_NO_PERMISSION    = "item.minecolonies.scepterroad.nopermission";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_AREA_TOO_BIG     = "item.minecolonies.scepterroad.areatoobig";
+    @NonNls
+    public static final String TOOL_ROAD_SCEPTER_DISABLED         = "item.minecolonies.scepterroad.disabled";
 }

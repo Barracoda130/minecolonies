@@ -100,6 +100,9 @@
             <button id="addBlock" size="14 15" pos="130 78" label="+" source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black"/>
             <button id="blockTool" size="14 15" pos="146 78" source="minecolonies:textures/gui/scepterpermission.png"/>
 
+            <text size="116 11" pos="26 102" color="black" label="$(item.minecolonies.scepterroad)"/>
+            <button id="roadTool" size="14 15" pos="146 100" source="minecolonies:textures/gui/scepterroad.png"/>
+
             <list id="blocks" size="148 171" pos="201 36">
                 <box size="100% 30" linewidth="1">
                     <text id="name" size="115 28" pos="5 2" color="black" wrap="true" textalign="TOP_LEFT"/>
