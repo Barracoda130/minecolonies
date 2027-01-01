@@ -7,6 +7,7 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -207,13 +208,21 @@ public class PathTestRun
 
         final double walked = average(arrived, PathTestCitizen::getWalkedDistance);
         final double road = average(arrived, PathTestCitizen::getRoadDistance);
-        return Component.translatable(COMMAND_PATH_TEST_SUMMARY,
+        final MutableComponent summary = Component.translatable(COMMAND_PATH_TEST_SUMMARY,
           count,
           number(average(arrived, PathTestCitizen::getTicks) / TICKS_SECOND),
           number(walked),
           Math.round(walked == 0 ? 0 : road / walked * 100),
           stuck,
           teleports);
+
+        final double lane = arrived.stream().mapToDouble(PathTestCitizen::getLaneDistance).sum();
+        if (lane > 0)
+        {
+            final double centre = arrived.stream().mapToDouble(PathTestCitizen::getCentreSum).sum() / lane;
+            summary.append(" ").append(Component.translatable(COMMAND_PATH_TEST_SUMMARY_CENTRE, number(centre)));
+        }
+        return summary;
     }
 
     private static double average(final List<PathTestCitizen> citizens, final ToDoubleFunction<PathTestCitizen> value)
@@ -233,7 +242,7 @@ public class PathTestRun
     {
         final List<String> lines = new ArrayList<>();
         lines.add("path,citizen,start,end,result,seconds,straight_distance,walked_distance,road_distance,rail_distance,remaining_distance,"
-                    + "standing_seconds,searches,failed_searches,searched_nodes,highest_stuck_level,teleports,damage");
+                    + "standing_seconds,searches,failed_searches,searched_nodes,highest_stuck_level,teleports,damage,centre_distance,right_of_centre");
         int number = 0;
         PathTest lastTest = null;
         for (final PathTestCitizen citizen : citizens)
@@ -259,9 +268,19 @@ public class PathTestRun
               String.valueOf(citizen.getSearchedNodes()),
               String.valueOf(citizen.getHighestStuckLevel()),
               String.valueOf(citizen.getTeleports()),
-              decimal(citizen.getDamage())));
+              decimal(citizen.getDamage()),
+              laneAverage(citizen.getCentreSum(), citizen),
+              laneAverage(citizen.getRightSum(), citizen)));
         }
         return lines;
+    }
+
+    /**
+     * @return the average of a sum over the distance walked in lanes, empty if there was none.
+     */
+    private static String laneAverage(final double sum, final PathTestCitizen citizen)
+    {
+        return citizen.getLaneDistance() > 0 ? decimal(sum / citizen.getLaneDistance()) : "";
     }
 
     private static String position(final BlockPos pos)

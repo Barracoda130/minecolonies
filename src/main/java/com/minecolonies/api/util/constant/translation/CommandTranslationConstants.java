@@ -167,6 +167,8 @@ public class CommandTranslationConstants
     @NonNls
     public static final String COMMAND_PATH_TEST_SUMMARY                     = "com.minecolonies.command.pathtest.summary";
     @NonNls
+    public static final String COMMAND_PATH_TEST_SUMMARY_CENTRE              = "com.minecolonies.command.pathtest.summary.centre";
+    @NonNls
     public static final String COMMAND_PATH_TEST_SUMMARY_NONE                = "com.minecolonies.command.pathtest.summary.none";
     @NonNls
     public static final String COMMAND_PATH_TEST_SAVED                       = "com.minecolonies.command.pathtest.saved";

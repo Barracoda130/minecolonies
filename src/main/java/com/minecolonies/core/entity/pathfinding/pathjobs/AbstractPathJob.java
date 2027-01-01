@@ -18,6 +18,7 @@ import com.minecolonies.core.blocks.MinecoloniesFarmland;
 import com.minecolonies.core.entity.pathfinding.*;
 import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
 import com.minecolonies.core.entity.pathfinding.roads.RoadClassifier;
+import com.minecolonies.core.entity.pathfinding.roads.RoadLanes;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarkType;
 import com.minecolonies.core.entity.pathfinding.roads.RoadMarks;
 import com.minecolonies.core.entity.pathfinding.world.CachingBlockLookup;
@@ -172,6 +173,11 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
      */
     @Nullable
     private final RoadMarks roadMarks;
+
+    /**
+     * Height of the position the mark of the last {@link #getRoadMark} call was looked up at
+     */
+    private int roadMarkY;
 
     /**
      * Additional cost of walking on the curb of a road
@@ -893,6 +899,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
 
         final boolean swimStart = isSwimming && !node.isSwimming();
         final RoadMarkType roadMark = getRoadMark(nextX, nextY - 1, nextZ, belowState);
+        final int markY = roadMarkY;
         final boolean onRoad = roadMark == null ? WorkerUtil.isPathBlock(belowState.getBlock()) : roadMark == RoadMarkType.ROAD;
         final boolean onRails = pathingOptions.canUseRails() && (corner ? belowState : state).getBlock() instanceof BaseRailBlock;
         final boolean railsExit = !onRails && node != null && node.isOnRails();
@@ -918,6 +925,10 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             if (roadMark == RoadMarkType.CURB && !isSwimming)
             {
                 nextCost += additionalCurbCost;
+            }
+            else if (roadMark == RoadMarkType.ROAD && !isSwimming)
+            {
+                nextCost += computeRoadCentreCost(costFrom, nextX, markY, nextZ);
             }
             nextCost += computeTurnPenalty(costFrom, nextX, nextZ, pathingOptions.getTurnPenalty());
             nextCost = modifyCost(nextCost, costFrom, swimStart, isSwimming, nextX, nextY, nextZ, state, belowState);
@@ -1270,6 +1281,7 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             return null;
         }
 
+        roadMarkY = y;
         final RoadMarkType mark = roadMarks.getMark(x, y, z, state.getBlock());
         if (mark != null || state.isAir())
         {
@@ -1281,7 +1293,36 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         {
             return null;
         }
+        roadMarkY = y - 1;
         return roadMarks.getMark(x, y - 1, z, cachedBlockLookup.getBlockState(x, y - 1, z).getBlock());
+    }
+
+    /**
+     * Additional cost of a step along a marked road, depending on how far it is from the preferred position just right of the middle. Never makes a road more expensive than normal
+     * ground.
+     *
+     * @param from  node we are coming from
+     * @param markY height of the road mark which is stepped onto
+     * @return the additional cost
+     */
+    private double computeRoadCentreCost(@NotNull final MNode from, final int x, final int markY, final int z)
+    {
+        if (roadMarks == null || pathingOptions.roadCentreCost <= 0)
+        {
+            return 0;
+        }
+
+        final int lane = roadMarks.getLane(x, markY, z);
+        final int dX = x - from.x;
+        final int dZ = z - from.z;
+        final int width = RoadLanes.getWidth(lane, dX, dZ);
+        if (width == 0)
+        {
+            return 0;
+        }
+
+        final double cost = pathingOptions.roadCentreCost * pathingOptions.onPathCost * RoadLanes.getAvoidance(width, RoadLanes.getOffset(lane, dX, dZ));
+        return Math.max(0, Math.min(cost, 1 - pathingOptions.onPathCost));
     }
 
     /**
