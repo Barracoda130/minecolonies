@@ -61,6 +61,16 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
     public static final int MAX_NODES = 8000;
 
     /**
+     * Total road centre cost of a found path from which on the search continues more carefully, that of one step on normal ground
+     */
+    private static final double ROAD_CENTRE_COST_THRESHOLD = 1;
+
+    /**
+     * Factor to the heuristic for such a path, as an estimate based on a path along the edge would end the search before the preferred lane is found
+     */
+    private static final double ROAD_CENTRE_HEURISTIC_FACTOR = 0.5;
+
+    /**
      * Start position to path from.
      */
     @NotNull
@@ -645,6 +655,10 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
             if (reaches)
             {
                 heuristicMod *= costPerEstimation;
+                if (paidRoadCentreCost(node))
+                {
+                    heuristicMod *= ROAD_CENTRE_HEURISTIC_FACTOR;
+                }
             }
             else
             {
@@ -670,6 +684,39 @@ public abstract class AbstractPathJob implements Callable<Path>, IPathJob
         }
 
         return false;
+    }
+
+    /**
+     * Checks if a noticeable part of the cost of a path is caused by not keeping to the preferred lane of roads.
+     *
+     * @param end last node of the path
+     * @return true if so
+     */
+    private boolean paidRoadCentreCost(final MNode end)
+    {
+        if (pathingOptions.roadCentreCost <= 0)
+        {
+            return false;
+        }
+
+        double total = 0;
+        for (MNode node = end; node.parent != null && total < ROAD_CENTRE_COST_THRESHOLD; node = node.parent)
+        {
+            final MNode parent = node.parent;
+
+            // Corner nodes and updates coming from them are free
+            if (node.isCornerNode() || node.isSwimming() || node.getCost() <= parent.getCost())
+            {
+                continue;
+            }
+
+            if (getRoadMark(node.x, node.y - 1, node.z, cachedBlockLookup.getBlockState(node.x, node.y - 1, node.z)) == RoadMarkType.ROAD)
+            {
+                final MNode costFrom = parent.isCornerNode() && parent.parent != null ? parent.parent : parent;
+                total += computeRoadCentreCost(costFrom, node.x, roadMarkY, node.z);
+            }
+        }
+        return total >= ROAD_CENTRE_COST_THRESHOLD;
     }
 
     /**
