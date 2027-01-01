@@ -5,6 +5,8 @@ import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.util.WorkerUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -64,6 +66,11 @@ public class RoadMarks extends SavedData
     private final Map<Long, Int2ObjectMap<Mark>> chunks = new ConcurrentHashMap<>();
 
     /**
+     * Where the roads are within their cross-section, kept up to date with the marks.
+     */
+    private final RoadLanes lanes = new RoadLanes();
+
+    /**
      * Get the marks of a level, must be called from the server thread.
      *
      * @param level the level to get them for.
@@ -89,6 +96,16 @@ public class RoadMarks extends SavedData
     public static RoadMarks getOrCreate(final ServerLevel level)
     {
         return level.getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    /**
+     * Get where a position marked as road is within the cross-section of its road.
+     *
+     * @return the lane as understood by {@link RoadLanes}, or {@link RoadLanes#NO_LANE} if not marked as road.
+     */
+    public int getLane(final int x, final int y, final int z)
+    {
+        return lanes.get(x, y, z);
     }
 
     /**
@@ -151,6 +168,8 @@ public class RoadMarks extends SavedData
             }
         }
 
+        lanes.update(changed.keySet(), key -> getRoadKeys(changed.containsKey(key) ? changed.get(key) : chunks.get(key)));
+
         changed.forEach((key, chunk) -> {
             if (chunk.isEmpty())
             {
@@ -169,7 +188,26 @@ public class RoadMarks extends SavedData
      */
     private static int toKey(final int x, final int y, final int z)
     {
-        return y << 8 | (x & 15) << 4 | z & 15;
+        return RoadLanes.toKey(x, y, z);
+    }
+
+    /**
+     * Get the keys of the positions marked as road within a chunk.
+     */
+    private static IntSet getRoadKeys(@Nullable final Int2ObjectMap<Mark> chunk)
+    {
+        final IntSet result = new IntOpenHashSet();
+        if (chunk != null)
+        {
+            for (final Int2ObjectMap.Entry<Mark> entry : chunk.int2ObjectEntrySet())
+            {
+                if (entry.getValue().type == RoadMarkType.ROAD)
+                {
+                    result.add(entry.getIntKey());
+                }
+            }
+        }
+        return result;
     }
 
     @NotNull
@@ -246,6 +284,7 @@ public class RoadMarks extends SavedData
                 result.chunks.put(chunkTag.getLong(TAG_POS), chunk);
             }
         }
+        result.lanes.update(result.chunks.keySet(), key -> getRoadKeys(result.chunks.get(key)));
         return result;
     }
 }
