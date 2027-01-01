@@ -41,7 +41,9 @@ import com.minecolonies.core.commands.arguments.ModArgumentTypes;
 import com.minecolonies.core.debug.messages.DebugEnableMessage;
 import com.minecolonies.core.debug.messages.DebugEnablePathfindingMessage;
 import com.minecolonies.core.debug.messages.DebugOutputMessage;
+import com.minecolonies.core.debug.messages.PathTestsMessage;
 import com.minecolonies.core.debug.messages.QueryCitizenAIHistoryMessage;
+import com.minecolonies.core.debug.pathtest.PathTestTool;
 import com.minecolonies.core.entity.mobs.EntityMercenary;
 import com.minecolonies.core.event.*;
 import com.minecolonies.core.network.messages.PermissionsMessage;
@@ -154,6 +156,7 @@ public class MineColonies
 
         forgeBus.register(EventHandler.class);
         forgeBus.register(FMLEventHandler.class);
+        forgeBus.register(PathTestTool.class);
         forgeBus.register(DataPackSyncEventHandler.ServerEvents.class);
         if (dist.isClient())
         {
@@ -456,6 +459,7 @@ public class MineColonies
         GlobalDiseaseSyncMessage.TYPE.register(registry);
         DebugEnableMessage.TYPE.register(registry);
         DebugOutputMessage.TYPE.register(registry);
+        PathTestsMessage.TYPE.register(registry);
 
         OpenBuildingUIMessage.TYPE.register(registry);
         OpenCantFoundColonyWarningMessage.TYPE.register(registry);

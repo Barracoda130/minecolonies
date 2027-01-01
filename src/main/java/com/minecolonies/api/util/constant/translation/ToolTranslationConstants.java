@@ -88,6 +88,23 @@ public class ToolTranslationConstants
     public static final String TOOL_GUARD_SCEPTER_TOWER_TOO_FAR               = "com.minecolonies.coremod.job.guard.toolclickguardtoofar";
 
     @NonNls
+    public static final String TOOL_PATH_TEST_NAME        = "com.minecolonies.core.item.pathtesttool.name";
+    @NonNls
+    public static final String TOOL_PATH_TEST_LORE_START  = "com.minecolonies.core.item.pathtesttool.lore.start";
+    @NonNls
+    public static final String TOOL_PATH_TEST_LORE_END    = "com.minecolonies.core.item.pathtesttool.lore.end";
+    @NonNls
+    public static final String TOOL_PATH_TEST_LORE_REMOVE = "com.minecolonies.core.item.pathtesttool.lore.remove";
+    @NonNls
+    public static final String TOOL_PATH_TEST_START_SET   = "com.minecolonies.core.item.pathtesttool.startset";
+    @NonNls
+    public static final String TOOL_PATH_TEST_END_SET     = "com.minecolonies.core.item.pathtesttool.endset";
+    @NonNls
+    public static final String TOOL_PATH_TEST_COMPLETE    = "com.minecolonies.core.item.pathtesttool.complete";
+    @NonNls
+    public static final String TOOL_PATH_TEST_REMOVED     = "com.minecolonies.core.item.pathtesttool.removed";
+
+    @NonNls
     public static final String TOOL_LUMBERJACK_SCEPTER_POSITION_A_SET = "item.minecolonies.scepterlumberjack.usedend";
     @NonNls
     public static final String TOOL_LUMBERJACK_SCEPTER_POSITION_B_SET = "item.minecolonies.scepterlumberjack.usedstart";
