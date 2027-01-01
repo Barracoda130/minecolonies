@@ -154,4 +154,22 @@ public class CommandTranslationConstants
     public static final String COMMAND_WHO_AM_I_HAS_COLONY                   = "com.minecolonies.command.whoami.hascolony";
     @NonNls
     public static final String COMMAND_PATH_TEST_SUCCESS                     = "com.minecolonies.command.pathtest.success";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_STARTED                     = "com.minecolonies.command.pathtest.started";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_NO_PATHS                    = "com.minecolonies.command.pathtest.nopaths";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_TOO_FAR                     = "com.minecolonies.command.pathtest.toofar";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_NOT_RUNNING                 = "com.minecolonies.command.pathtest.notrunning";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_ARRIVED                     = "com.minecolonies.command.pathtest.arrived";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_SUMMARY                     = "com.minecolonies.command.pathtest.summary";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_SUMMARY_NONE                = "com.minecolonies.command.pathtest.summary.none";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_SAVED                       = "com.minecolonies.command.pathtest.saved";
+    @NonNls
+    public static final String COMMAND_PATH_TEST_NOT_SAVED                   = "com.minecolonies.command.pathtest.notsaved";
 }
