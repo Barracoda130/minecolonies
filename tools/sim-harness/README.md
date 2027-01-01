@@ -18,3 +18,16 @@ How it is made repeatable:
 - Path searches run immediately on the server thread. `--threaded-paths` turns this off, and with it the repeatability.
 - Chunks are loaded first and put in a fixed order. Mob spawning, weather, traders and patrols are off.
 - MineColonies' slowdown of the citizen AI on slow ticks is switched off.
+
+## Comparing two versions
+
+Run each version with several seeds into one folder, named `<version>-<seed>`, then:
+
+    python report.py <folder> <version A> <version B>
+
+Changed behaviour sends a run down another path, so one seed says little: compare the spread over seeds.
+`movement.csv`, `legs.csv` and `events.csv` in each run hold the details. `carry` events list what couriers pick up (+) and hand over (-).
+
+- Creating a file named `PAUSE` in that folder stops further runs from starting.
+- Do not rebuild a checkout while it is being tested. The game loads classes as it goes, so the run would crash or mix versions.
+- `items_delivered` counts items, not trips, and depends on how much buildings happen to order at once.

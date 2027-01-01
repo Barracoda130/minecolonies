@@ -5,7 +5,9 @@ import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
 import com.minecolonies.core.util.WorkerUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
@@ -51,6 +53,8 @@ final class Movement
         private double legWalked;
         private int still;
         private int longestStill;
+
+        private Map<String, Integer> carried;
 
         private double walked, road, farmland, leaves;
         private long walkTicks, roadTicks, pathTicks, stillTicks;
@@ -120,11 +124,42 @@ final class Movement
                 w.entity = entity;
                 w.last = null;
             }
+            if (w.job.equals("deliveryman"))
+            {
+                carry(data, w);
+            }
             if (entity != null)
             {
                 follow(data, w, entity);
             }
         }
+    }
+
+    /** Writes down what a courier picks up (positive) and hands over (negative). */
+    private void carry(final ICitizenData data, final Walker w)
+    {
+        final Map<String, Integer> now = new TreeMap<>();
+        for (int i = 0; i < data.getInventory().getSlots(); i++)
+        {
+            final ItemStack stack = data.getInventory().getStackInSlot(i);
+            if (!stack.isEmpty())
+            {
+                now.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+            }
+        }
+        if (w.carried != null && !w.carried.equals(now))
+        {
+            final Map<String, Integer> change = new TreeMap<>(now);
+            w.carried.forEach((item, count) -> change.merge(item, -count, Integer::sum));
+            final Vec3 pos = data.getEntity().map(AbstractEntityCitizen::position).orElse(w.last == null ? Vec3.ZERO : w.last);
+            change.forEach((item, count) -> {
+                if (count != 0)
+                {
+                    event("carry", data, pos, count, item);
+                }
+            });
+        }
+        w.carried = now;
     }
 
     private void follow(final ICitizenData data, final Walker w, final AbstractEntityCitizen entity) throws ReflectiveOperationException
