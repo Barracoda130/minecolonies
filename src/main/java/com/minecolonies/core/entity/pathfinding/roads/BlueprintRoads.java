@@ -8,11 +8,13 @@ import com.minecolonies.api.colony.workorders.WorkOrderType;
 import com.minecolonies.api.configuration.ServerConfiguration;
 import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.colony.workorders.WorkOrderDecoration;
+import com.minecolonies.core.tileentities.TileEntityDecorationController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,6 +46,13 @@ public final class BlueprintRoads
      */
     public static void onWorkOrderCompleted(final Level level, final IWorkOrder workOrder)
     {
+        final Boolean choice = workOrder instanceof WorkOrderDecoration decoration ? decoration.getRoad() : null;
+        if (choice != null && level.getBlockEntity(workOrder.getLocation()) instanceof TileEntityDecorationController controller)
+        {
+            // Remember it for repairs and upgrades
+            controller.setRoad(choice);
+        }
+
         if (level instanceof ServerLevel serverLevel && MineColonies.getConfig().getServer().blueprintRoads.get())
         {
             final Blueprint blueprint = workOrder.getBlueprint();
@@ -55,15 +64,20 @@ public final class BlueprintRoads
             final BlockPos location = workOrder.getLocation();
 
             final Map<BlockPos, RoadMarkType> marks = new HashMap<>();
-            if (workOrder instanceof WorkOrderDecoration && isRoad(workOrder.getStructurePath()))
+            if (workOrder instanceof WorkOrderDecoration && (choice != null ? choice : isRoad(workOrder.getStructurePath())))
             {
                 marks.putAll(detectMarks(blueprint, location, hasCurbs(workOrder.getStructurePath())));
             }
             marks.putAll(getTaggedMarks(BlueprintTagUtils.getBlueprintTags(blueprint), location));
 
-            final Set<BlockPos> previous = level.getBlockEntity(location) instanceof IBlueprintDataProviderBE anchor
+            final Set<BlockPos> previous = new HashSet<>(level.getBlockEntity(location) instanceof IBlueprintDataProviderBE anchor
                 ? getTaggedMarks(anchor.getPositionedTags(), location).keySet()
-                : Set.of();
+                : Set.of());
+            if (Boolean.FALSE.equals(choice))
+            {
+                // It may have been built as a road before
+                previous.addAll(detectMarks(blueprint, location, hasCurbs(workOrder.getStructurePath())).keySet());
+            }
             updateMarks(serverLevel, marks, previous, workOrder.getWorkOrderType() == WorkOrderType.REMOVE);
         }
     }

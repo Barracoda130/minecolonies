@@ -262,6 +262,8 @@
   "minecolonies.config.blueprintroadwords.comment": "Decoration blueprints with any of these in their path within the style pack are roads. Use slashes to match whole folders.",
   "minecolonies.config.blueprintroadexcludedwords": "Blueprint Road Excluded Words",
   "minecolonies.config.blueprintroadexcludedwords.comment": "Decoration blueprints with any of these in their path within the style pack are never roads.",
+  "com.minecolonies.coremod.gui.buildtool.road": "Road",
+  "com.minecolonies.coremod.gui.buildtool.road.tooltip": "Whether citizens treat this as a road once a builder has built it.",
   "minecolonies.config.enabledebuglogging": "Enable Debug Logging",
   "minecolonies.config.enabledebuglogging.comment": "Should the request system show debug information in the debug.log? Useful if malfunctioning.",
   "minecolonies.config.maximalretries": "Maximal Retries",

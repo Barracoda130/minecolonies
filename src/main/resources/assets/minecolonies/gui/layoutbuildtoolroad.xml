@@ -1,0 +1,11 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+        size="85 14">
+    <view id="roadContent" size="85 14" pos="0 0" visible="false">
+        <checkbox id="road" pos="0 1" size="12 12"
+                  source="minecolonies:textures/gui/builderhut/builder_button_mini.png"
+                  disabled="minecolonies:textures/gui/builderhut/builder_button_mini_disabled.png"
+                  checkmark="minecolonies:textures/gui/builderhut/builder_button_mini_check.png"
+                  tooltip="$(com.minecolonies.coremod.gui.buildtool.road.tooltip)"/>
+        <text id="roadLabel" size="69 12" pos="16 1" color="white" label="$(com.minecolonies.coremod.gui.buildtool.road)"/>
+    </view>
+</window>

@@ -4,13 +4,16 @@ import com.ldtteam.structurize.api.RotationMirror;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.workorders.IWorkManager;
 import com.minecolonies.api.colony.workorders.WorkOrderType;
 import com.minecolonies.api.util.MessageUtils;
 import com.minecolonies.core.colony.buildings.workerbuildings.BuildingBuilder;
 import com.minecolonies.core.colony.jobs.JobBuilder;
 import com.minecolonies.core.entity.ai.workers.util.ConstructionTapeHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import static com.minecolonies.api.util.constant.Suppression.UNUSED_METHOD_PARAMETERS_SHOULD_BE_REMOVED;
 import static com.minecolonies.api.util.constant.TranslationConstants.MESSAGE_NEW_DECORATION_REQUEST;
@@ -20,6 +23,14 @@ import static com.minecolonies.api.util.constant.TranslationConstants.MESSAGE_NE
  */
 public class WorkOrderDecoration extends AbstractWorkOrder
 {
+    private static final String TAG_ROAD = "road";
+
+    /**
+     * Whether the player chose it to be a road, or null if they did not choose.
+     */
+    @Nullable
+    private Boolean road = null;
+
     public static WorkOrderDecoration create(
       @NotNull final WorkOrderType type,
       final String packName,
@@ -92,6 +103,44 @@ public class WorkOrderDecoration extends AbstractWorkOrder
     public boolean canBuildIgnoringDistance(@NotNull IBuilding building, final BlockPos position, final int level)
     {
         return level > 0;
+    }
+
+    /**
+     * Get whether the player chose this to be a road.
+     *
+     * @return the choice, or null if they did not choose.
+     */
+    @Nullable
+    public Boolean getRoad()
+    {
+        return road;
+    }
+
+    /**
+     * Set whether this is a road.
+     *
+     * @param road the choice, or null for none.
+     */
+    public void setRoad(@Nullable final Boolean road)
+    {
+        this.road = road;
+    }
+
+    @Override
+    public void read(@NotNull final CompoundTag compound, final IWorkManager manager)
+    {
+        super.read(compound, manager);
+        road = compound.contains(TAG_ROAD) ? compound.getBoolean(TAG_ROAD) : null;
+    }
+
+    @Override
+    public void write(@NotNull final CompoundTag compound)
+    {
+        super.write(compound);
+        if (road != null)
+        {
+            compound.putBoolean(TAG_ROAD, road);
+        }
     }
 
     @Override
