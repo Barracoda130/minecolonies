@@ -139,7 +139,6 @@ public class ClientEventHandler
         ColonyBorderRenderer.cleanup();
         ClientRoadMarks.clear();
         WindowBuildingBrowser.clearCache();
-        BuildToolRoadOption.clear();
         IColonyManager.getInstance().resetColonyViews();
         Log.getLogger().info("Removed all colony views");
     }

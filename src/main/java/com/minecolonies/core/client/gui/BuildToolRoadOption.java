@@ -1,5 +1,9 @@
 package com.minecolonies.core.client.gui;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
 import com.ldtteam.blockui.BOScreen;
 import com.ldtteam.blockui.Loader;
 import com.ldtteam.blockui.controls.CheckBox;
@@ -11,16 +15,21 @@ import com.ldtteam.structurize.storage.StructurePacks;
 import com.ldtteam.structurize.storage.rendering.RenderingCache;
 import com.minecolonies.api.blocks.AbstractBlockHut;
 import com.minecolonies.api.blocks.ModBlocks;
+import com.minecolonies.api.util.Log;
 import com.minecolonies.api.util.constant.Constants;
 import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.entity.pathfinding.roads.BlueprintRoads;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Checkbox within the build tool window of structurize, to choose whether the selected decoration is a road.
@@ -39,9 +48,17 @@ public class BuildToolRoadOption extends View
     private static final String PREVIEW_KEY = "blueprint";
 
     /**
-     * What the player chose for each blueprint since joining the world, by pack and path.
+     * File the choices of the player are saved in, for all worlds.
      */
-    private static final Map<String, Boolean> CHOICES = new HashMap<>();
+    private static final Path CHOICES_FILE = FMLPaths.CONFIGDIR.get().resolve("minecolonies-road-choices.json");
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    /**
+     * What the player last chose for each blueprint, by pack and path. Null until loaded.
+     */
+    @Nullable
+    private static Map<String, Boolean> choices = null;
 
     /**
      * Path and state of the blueprint last shown in the build tool, which is the one being placed after it closes.
@@ -73,8 +90,9 @@ public class BuildToolRoadOption extends View
         content = findPaneOfTypeByID(ID_CONTENT, View.class);
         checkBox = findPaneOfTypeByID(ID_CHECKBOX, CheckBox.class);
         checkBox.setHandler(button -> {
-            CHOICES.put(shownKey, checkBox.isChecked());
             lastRoad = checkBox.isChecked();
+            getChoices().put(shownKey, lastRoad);
+            saveChoices();
         });
         update();
     }
@@ -107,12 +125,42 @@ public class BuildToolRoadOption extends View
     }
 
     /**
-     * Forgets all choices.
+     * Gets the saved choices, loads them if needed.
      */
-    public static void clear()
+    private static Map<String, Boolean> getChoices()
     {
-        CHOICES.clear();
-        lastPath = null;
+        if (choices == null)
+        {
+            choices = new TreeMap<>();
+            if (Files.exists(CHOICES_FILE))
+            {
+                try
+                {
+                    final Map<String, Boolean> loaded = GSON.fromJson(Files.readString(CHOICES_FILE), new TypeToken<Map<String, Boolean>>() {}.getType());
+                    if (loaded != null)
+                    {
+                        choices.putAll(loaded);
+                    }
+                }
+                catch (final IOException | JsonParseException ex)
+                {
+                    Log.getLogger().error("Unable to load the road choices", ex);
+                }
+            }
+        }
+        return choices;
+    }
+
+    private static void saveChoices()
+    {
+        try
+        {
+            Files.writeString(CHOICES_FILE, GSON.toJson(getChoices()));
+        }
+        catch (final IOException ex)
+        {
+            Log.getLogger().error("Unable to save the road choices", ex);
+        }
     }
 
     @Override
@@ -140,9 +188,9 @@ public class BuildToolRoadOption extends View
         {
             shownBlueprint = blueprint;
             shownPath = pack.getSubPath(blueprint.getFilePath().resolve(blueprint.getFileName() + ".blueprint"));
-            shownKey = pack.getName() + ":" + withoutLevel(shownPath);
+            shownKey = pack.getName() + ":" + shownPath.replace('\\', '/');
 
-            final Boolean choice = CHOICES.get(shownKey);
+            final Boolean choice = getChoices().get(shownKey);
             checkBox.setChecked(choice != null ? choice : BlueprintRoads.isRoad(shownPath));
             lastPath = withoutLevel(shownPath);
             lastRoad = checkBox.isChecked();
@@ -165,7 +213,7 @@ public class BuildToolRoadOption extends View
     }
 
     /**
-     * All levels of a decoration share their choice, and always get placed as the first one.
+     * Decorations with levels always get placed as the first one, regardless of the selected level.
      */
     private static String withoutLevel(final String path)
     {
