@@ -16,6 +16,7 @@ import com.minecolonies.api.util.constant.Constants;
 import com.minecolonies.core.blocks.BlockDecorationController;
 import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
 import com.minecolonies.core.colony.workorders.WorkOrderDecoration;
+import com.minecolonies.core.tileentities.TileEntityDecorationController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.apache.commons.lang3.text.WordUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
@@ -74,14 +76,21 @@ public class DecorationBuildRequestMessage extends AbstractServerPlayMessage
     private final BlockPos builder;
 
     /**
+     * Whether it is a road, or null to keep what was chosen before.
+     */
+    @Nullable
+    private final Boolean road;
+
+    /**
      * Creates a build request for a decoration.
      *
      * @param pos         the position of it.
      * @param packName    pack name.
      * @param path        blueprint path.
      * @param dimension   the dimension we're executing on.
+     * @param road        whether it is a road, or null to keep what was chosen before.
      */
-    public DecorationBuildRequestMessage(final WorkOrderType workOrderType, @NotNull final BlockPos pos, final String packName, final String path, final ResourceKey<Level> dimension, final RotationMirror rotationMirror, final BlockPos builder)
+    public DecorationBuildRequestMessage(final WorkOrderType workOrderType, @NotNull final BlockPos pos, final String packName, final String path, final ResourceKey<Level> dimension, final RotationMirror rotationMirror, final BlockPos builder, @Nullable final Boolean road)
     {
         super(TYPE);
         this.workOrderType = workOrderType;
@@ -91,6 +100,7 @@ public class DecorationBuildRequestMessage extends AbstractServerPlayMessage
         this.dimension = dimension;
         this.rotationMirror = rotationMirror;
         this.builder = builder;
+        this.road = road;
     }
 
     protected DecorationBuildRequestMessage(final RegistryFriendlyByteBuf buf, final PlayMessageType<?> type)
@@ -103,6 +113,7 @@ public class DecorationBuildRequestMessage extends AbstractServerPlayMessage
         this.dimension = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(buf.readUtf(32767)));
         this.rotationMirror = RotationMirror.values()[buf.readByte()];
         this.builder = buf.readBlockPos();
+        this.road = buf.readBoolean() ? buf.readBoolean() : null;
     }
 
     @Override
@@ -115,6 +126,11 @@ public class DecorationBuildRequestMessage extends AbstractServerPlayMessage
         buf.writeUtf(this.dimension.location().toString());
         buf.writeByte(rotationMirror.ordinal());
         buf.writeBlockPos(this.builder);
+        buf.writeBoolean(this.road != null);
+        if (this.road != null)
+        {
+            buf.writeBoolean(this.road);
+        }
     }
 
     @Override
@@ -167,6 +183,14 @@ public class DecorationBuildRequestMessage extends AbstractServerPlayMessage
                   rotationMirror,
                   0);
               order.setBlueprint(blueprint, colony.getWorld());
+              if (road != null)
+              {
+                  order.setRoad(road);
+              }
+              else if (colony.getWorld().getBlockEntity(pos) instanceof TileEntityDecorationController controller)
+              {
+                  order.setRoad(controller.getRoad());
+              }
 
               if (!builder.equals(BlockPos.ZERO))
               {

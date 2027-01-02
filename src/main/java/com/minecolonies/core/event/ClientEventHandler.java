@@ -27,6 +27,7 @@ import com.minecolonies.api.util.constant.ColonyConstants;
 import com.minecolonies.api.util.constant.Constants;
 import com.minecolonies.api.util.constant.TranslationConstants;
 import com.minecolonies.core.entity.pathfinding.roads.ClientRoadMarks;
+import com.minecolonies.core.client.gui.BuildToolRoadOption;
 import com.minecolonies.core.client.gui.WindowBuildingBrowser;
 import com.minecolonies.core.client.gui.containers.WindowCitizenInventory;
 import com.minecolonies.core.client.render.worldevent.ColonyBorderRenderer;
@@ -62,6 +63,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -137,8 +139,15 @@ public class ClientEventHandler
         ColonyBorderRenderer.cleanup();
         ClientRoadMarks.clear();
         WindowBuildingBrowser.clearCache();
+        BuildToolRoadOption.clear();
         IColonyManager.getInstance().resetColonyViews();
         Log.getLogger().info("Removed all colony views");
+    }
+
+    @SubscribeEvent
+    public static void onScreenInit(@NotNull final ScreenEvent.Init.Post event)
+    {
+        BuildToolRoadOption.addTo(event.getScreen());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

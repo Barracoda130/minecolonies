@@ -29,6 +29,8 @@ import static com.minecolonies.api.util.constant.NbtTagConstants.*;
 
 public class TileEntityDecorationController extends BlockEntity implements IBlueprintDataProviderBE, IRotatableBlockEntity
 {
+    private static final String TAG_ROAD = "road";
+
     /**
      * The schematic name of the placerholder block.
      */
@@ -59,6 +61,12 @@ public class TileEntityDecorationController extends BlockEntity implements IBlue
      * Map of block positions relative to TE pos and string tags
      */
     private Map<BlockPos, List<String>> tagPosMap = new HashMap<>();
+
+    /**
+     * Whether a player chose the decoration to be a road, or null if they did not choose.
+     */
+    @Nullable
+    private Boolean road = null;
 
     public TileEntityDecorationController(final BlockPos pos, final BlockState state)
     {
@@ -164,6 +172,8 @@ public class TileEntityDecorationController extends BlockEntity implements IBlue
             this.rotationMirror = RotationMirror.of(Rotation.values()[compound.getInt(TAG_ROTATION)], compound.getBoolean(TAG_MIRROR) ? Mirror.FRONT_BACK : Mirror.NONE);
         }
 
+        this.road = compound.contains(TAG_ROAD) ? compound.getBoolean(TAG_ROAD) : null;
+
         // inexplicably IBlueprintDataProviderBE does not load the pack/path even though it saved them
         this.packName = compound.getCompound(TAG_BLUEPRINTDATA).getString(TAG_PACK);
         this.schematicPath = compound.getCompound(TAG_BLUEPRINTDATA).getString(TAG_PATH);
@@ -201,6 +211,10 @@ public class TileEntityDecorationController extends BlockEntity implements IBlue
         super.saveAdditional(compound, provider);
         writeSchematicDataToNBT(compound);
         compound.putByte(TAG_ROTATION_MIRROR, (byte) this.rotationMirror.ordinal());
+        if (road != null)
+        {
+            compound.putBoolean(TAG_ROAD, road);
+        }
     }
 
     @Nullable
@@ -261,5 +275,25 @@ public class TileEntityDecorationController extends BlockEntity implements IBlue
     public RotationMirror getRotationMirror()
     {
         return rotationMirror;
+    }
+
+    /**
+     * Get whether a player chose the decoration to be a road.
+     * @return the choice, or null if they did not choose.
+     */
+    @Nullable
+    public Boolean getRoad()
+    {
+        return road;
+    }
+
+    /**
+     * Set whether the decoration is a road.
+     * @param road the choice, or null for none.
+     */
+    public void setRoad(@Nullable final Boolean road)
+    {
+        this.road = road;
+        setChanged();
     }
 }

@@ -5,6 +5,7 @@ import com.ldtteam.common.network.PlayMessageType;
 import com.ldtteam.structurize.api.RotationMirror;
 import com.minecolonies.api.colony.workorders.WorkOrderType;
 import com.minecolonies.api.util.constant.Constants;
+import com.minecolonies.core.client.gui.BuildToolRoadOption;
 import com.minecolonies.core.network.messages.server.DecorationBuildRequestMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,7 @@ public class OpenDecoBuildWindowMessage extends OpenBuildWindowMessage
     @Override
     public AbstractServerPlayMessage createWorkOrderMessage(final BlockPos builder)
     {
-        return new DecorationBuildRequestMessage(WorkOrderType.BUILD, pos, packName, path, Minecraft.getInstance().level.dimension(), rotationMirror, builder);
+        return new DecorationBuildRequestMessage(WorkOrderType.BUILD, pos, packName, path, Minecraft.getInstance().level.dimension(), rotationMirror, builder,
+          BuildToolRoadOption.getPlacedChoice(path));
     }
 }

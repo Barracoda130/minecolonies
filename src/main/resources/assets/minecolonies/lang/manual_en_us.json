@@ -288,6 +288,8 @@
   "minecolonies.config.pathCostDoor.comment": "Extra cost of passing through a door, trapdoor or gate. Higher values make citizens avoid them.",
   "minecolonies.config.pathCostCaveAir": "Cave Cost",
   "minecolonies.config.pathCostCaveAir.comment": "Extra cost of each step through the air of naturally generated caves. Higher values make citizens avoid caves.",
+  "com.minecolonies.coremod.gui.buildtool.road": "Road",
+  "com.minecolonies.coremod.gui.buildtool.road.tooltip": "Whether citizens treat this as a road once a builder has built it.",
   "minecolonies.config.enabledebuglogging": "Enable Debug Logging",
   "minecolonies.config.enabledebuglogging.comment": "Should the request system show debug information in the debug.log? Useful if malfunctioning.",
   "minecolonies.config.maximalretries": "Maximal Retries",

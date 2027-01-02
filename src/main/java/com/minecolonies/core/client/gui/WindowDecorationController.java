@@ -151,7 +151,8 @@ public class WindowDecorationController extends AbstractWindowSkeleton
             path,
             Minecraft.getInstance().level.dimension(),
             controller.getRotationMirror(),
-            builder)).open();
+            builder,
+            null)).open();
     }
 
     /**
@@ -170,6 +171,7 @@ public class WindowDecorationController extends AbstractWindowSkeleton
             controller.getBlueprintPath(),
             Minecraft.getInstance().level.dimension(),
             controller.getRotationMirror(),
-            builder)).open();
+            builder,
+            null)).open();
     }
 }
